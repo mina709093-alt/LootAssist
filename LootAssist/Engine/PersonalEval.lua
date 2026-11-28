@@ -668,6 +668,8 @@ function NS.EvaluateForMe(link, opts)
     res.score = { new = scoreBase.new, cur = scoreBase.cur, delta = scoreBase.new - scoreBase.cur,
                   spec = scoreSpec.name, info = NS.WeightInfo(me.class, scoreSpec.key) }
   end
+  -- (0.10.0) 주 특성 기준 점수 (공개 함수 LootAssistAPI가 씀: 부 특성으로 판정해도 주 특성 기준 차이를 알 수 있게)
+  if P.cur ~= nil then res.scoreP = { new = P.new, cur = P.cur, delta = P.new - P.cur } end
 
   if res.equippedCopy and key ~= "GREED" then
     res.reasons[#res.reasons + 1] = "같은 아이템을 이미 하나 착용 중입니다 (고유 아님, 하나 더 착용 가능)"

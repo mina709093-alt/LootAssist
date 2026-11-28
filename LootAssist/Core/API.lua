@@ -1,0 +1,120 @@
+-- (0.10.0) 다른 상수팩 애드온이 읽는 공개 함수 LootAssistAPI (읽기 전용)
+-- KQuestGuide 추천 장비가 "내 직업·특성 기준 평가"를 쓰려고 만들었습니다.
+-- 규칙: 내부 표(NS)를 그대로 넘기지 않고 항상 복사본을 돌려줍니다. 받는 쪽이 고쳐도 이 애드온은 바뀌지 않습니다.
+--       호출하는 쪽은 rawget(_G, "LootAssistAPI")로 찾고, version을 확인한 뒤 pcall로 부릅니다.
+-- 함수
+--   API.version                    = 1 (함수나 결과 모양이 바뀌면 올림. 칸을 더하는 것만으로는 올리지 않음)
+--   API.GetSpec()                  → { class, primary, primaryName, role, secondary, secondaryName, sim } 또는 nil(주 특성 미선택)
+--   API.Evaluate(아이템번호|링크, { ignoreEquipped = true })
+--                                  → { verdict, label, delta, new, cur, gain, fit, reasons = {...}, swapSlot, swapLabel,
+--                                      needLevel, eligible, notGear, loading, spec, sim, usedSecondary, deltaP, curP } 또는 nil
+--                                    deltaP·curP = 주 특성 기준 점수 차·지금 점수 (부 특성으로 판정해도 주 특성 기준)
+--   API.Sources(아이템번호)         → { { dungeon = 던전 key, boss = 보스 이름(한글 우선), npc, chance, status }, ... }
+--   API.DungeonBosses(던전 key)     → { status, bosses = { { npc, name, ko, rare, items = {...} }, ... } } 또는 nil
+--   API.OnChange(fn)               → 특성·적중 보너스·장비·가방·레벨이 바뀌면 fn(이유)를 부름(pcall)
+local _, NS = ...
+
+local API = { version = 1 }
+local cache = {}     -- [링크..":"..ignoreEquipped] = 결과 복사본 (분석 중 결과는 넣지 않음)
+local watchers = {}
+
+local function copy(t)
+  if type(t) ~= "table" then return t end
+  local o = {}
+  for k, v in pairs(t) do o[k] = copy(v) end
+  return o
+end
+
+local function Changed(why)
+  cache = {}
+  for _, fn in ipairs(watchers) do pcall(fn, why) end
+end
+
+local function Ready() return NS.db ~= nil end
+
+function API.GetSpec()
+  if not Ready() then return nil end
+  local info = NS.GetPlayerInfo()
+  local p, s = NS.GetActiveSpecs()
+  local ps = NS.GetSpec(info.class, p)
+  if not ps then return nil end
+  local ss = NS.GetSpec(info.class, s)
+  local wi = NS.WeightInfo(info.class, ps.key) or {}
+  return { class = info.class, primary = ps.key, primaryName = ps.name, role = ps.role,
+    secondary = ss and ss.key or nil, secondaryName = ss and ss.name or nil, sim = wi.sim and true or false }
+end
+
+local function LinkOf(x)
+  if type(x) == "number" then return "item:" .. x end
+  if type(x) == "string" and not NS.IsSecret(x) then return x end
+  return nil
+end
+
+function API.Evaluate(x, opts)
+  if not Ready() then return nil end
+  local link = LinkOf(x)
+  if not link then return nil end
+  local ign = opts and opts.ignoreEquipped and true or false
+  local key = link .. ":" .. tostring(ign)
+  if cache[key] then return copy(cache[key]) end
+  local ok, res = pcall(NS.EvaluateForMe, link, { ignoreEquipped = ign })
+  if not ok or type(res) ~= "table" then return nil end
+  local el = res.eligibility or {}
+  local out = {
+    verdict = res.verdict, label = res.label,
+    delta = res.score and res.score.delta, new = res.score and res.score.new, cur = res.score and res.score.cur,
+    spec = res.score and res.score.spec, sim = res.score and res.score.info and res.score.info.sim or false,
+    gain = res.usedSecondary and res.gainS or res.gainP, fit = res.usedSecondary and res.fitS or res.fitP,
+    usedSecondary = res.usedSecondary and true or false,
+    deltaP = res.scoreP and res.scoreP.delta, curP = res.scoreP and res.scoreP.cur, -- 주 특성 기준
+    reasons = copy(res.reasons or {}),
+    swapSlot = res.swap and res.swap.slot, swapLabel = res.swap and res.swap.label,
+    eligible = el.ok and true or false, notGear = el.notGear and true or false,
+    needLevel = el.needLevel or ((res.item and res.item.reqLevel or 0) > NS.GetPlayerInfo().level and res.item.reqLevel or nil),
+    loading = res.verdict == "LOADING",
+  }
+  if not out.loading then cache[key] = out end
+  return copy(out)
+end
+
+function API.Sources(itemID)
+  local list = NS.ItemSources and NS.ItemSources[itemID]
+  local out = {}
+  for _, s in ipairs(list or {}) do
+    out[#out + 1] = { dungeon = s.dungeon.key, boss = NS.BossDisplayName(s.boss), npc = s.boss.npc,
+      chance = s.chance, status = s.dungeon.status }
+  end
+  return out
+end
+
+function API.DungeonBosses(key)
+  for _, d in ipairs(NS.DungeonData or {}) do
+    if d.key == key then
+      local bosses = {}
+      for _, b in ipairs(d.bosses or {}) do
+        bosses[#bosses + 1] = { npc = b.npc, name = b.name, ko = b.ko, rare = b.rare and true or false,
+          items = copy(b.items or {}), drops = copy(b.drops) }
+      end
+      return { status = d.status, bosses = bosses }
+    end
+  end
+  return nil
+end
+
+function API.OnChange(fn)
+  if type(fn) == "function" then watchers[#watchers + 1] = fn end
+end
+
+NS.On("SPEC_CHANGED", function() Changed("spec") end)
+NS.On("HIT_BONUS_CHANGED", function() Changed("hit") end)
+do
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP" }) do
+    pcall(f.RegisterEvent, f, e)
+  end
+  f:SetScript("OnEvent", function(_, e) Changed(e == "PLAYER_LEVEL_UP" and "level" or "gear") end)
+end
+-- 아이템 정보를 늦게 받으면 "분석 중"만 남으므로 따로 알리지 않음(분석 중 결과는 캐시하지 않음)
+
+NS.API = API
+LootAssistAPI = API
