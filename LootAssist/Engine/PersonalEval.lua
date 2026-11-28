@@ -155,7 +155,13 @@ function NS.BagGear()
     for s = 1, (ok and type(n) == "number") and n or 0 do
       local ok2, l = pcall(getLink, bag, s)
       if ok2 and type(l) == "string" and not NS.IsSecret(l) then
-        local _, _, _, loc = GetItemInfoInstant(l)
+        -- 이 클라이언트는 전역 GetItemInfoInstant 가 없고 C_Item 쪽에만 있다
+        local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+        local loc
+        if instant then
+          local ok3, _, _, _, l4 = pcall(instant, l)
+          if ok3 then loc = l4 end
+        end
         if loc and NS.SLOTS[loc] then
           local it = NS.ReadItem(l)
           if it then list[#list + 1] = it else complete = false end

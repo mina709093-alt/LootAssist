@@ -151,6 +151,10 @@ SlashCmdList.LOOTASSIST = function(msg)
   elseif cmd == "debug" then
     NS.debug = not NS.debug
     NS.Print("디버그 " .. (NS.debug and "켬" or "끔"))
+    if NS.debug then
+      NS.Print(("툴팁 연결 %s, 툴팁 평가 %s"):format(NS.tooltipHooked and "됨" or "|cffff5555안 됨|r",
+        (NS.db and NS.db.tooltip == false) and "끔" or "켬"))
+    end
   elseif cmd == "errors" then
     if #NS.errors == 0 then NS.Print("기록된 오류가 없습니다.") end
     for _, e in ipairs(NS.errors) do NS.Print(e) end
