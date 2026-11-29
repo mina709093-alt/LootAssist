@@ -9,6 +9,8 @@
 --                                  → { verdict, label, delta, new, cur, gain, fit, reasons = {...}, swapSlot, swapLabel,
 --                                      needLevel, eligible, notGear, loading, spec, sim, usedSecondary, deltaP, curP } 또는 nil
 --                                    deltaP·curP = 주 특성 기준 점수 차·지금 점수 (부 특성으로 판정해도 주 특성 기준)
+--                                    deltaS·curS = (0.10.2) 부 특성 기준 점수 차·지금 점수 (부 특성을 안 골랐으면 nil)
+--                                    deltaS·curS = (0.10.2) 부 특성 기준 점수 차·지금 점수 (부 특성을 안 골랐으면 nil)
 --   API.Sources(아이템번호)         → { { dungeon = 던전 key, boss = 보스 이름(한글 우선), npc, chance, status }, ... }
 --   API.DungeonBosses(던전 key)     → { status, bosses = { { npc, name, ko, rare, items = {...} }, ... } } 또는 nil
 --   API.OnChange(fn)               → 특성·적중 보너스·장비·가방·레벨이 바뀌면 fn(이유)를 부름(pcall)
@@ -67,6 +69,7 @@ function API.Evaluate(x, opts)
     gain = res.usedSecondary and res.gainS or res.gainP, fit = res.usedSecondary and res.fitS or res.fitP,
     usedSecondary = res.usedSecondary and true or false,
     deltaP = res.scoreP and res.scoreP.delta, curP = res.scoreP and res.scoreP.cur, -- 주 특성 기준
+    deltaS = res.scoreS and res.scoreS.delta, curS = res.scoreS and res.scoreS.cur, -- (0.10.2) 부 특성 기준(부 특성을 골랐을 때만)
     reasons = copy(res.reasons or {}),
     swapSlot = res.swap and res.swap.slot, swapLabel = res.swap and res.swap.label,
     eligible = el.ok and true or false, notGear = el.notGear and true or false,

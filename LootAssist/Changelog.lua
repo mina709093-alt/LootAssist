@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("LootAssist", {
+  { ver = "0.10.2",
+    "퀘스트 길잡이 추천 장비의 \"부 특성 기준\"을 위해, 다른 상수팩 애드온에 부 특성 기준 점수도 알려 줍니다. 이 애드온의 판정은 바뀌지 않습니다.",
+  },
   { ver = "0.10.1",
     "접속할 때마다 뜨던 \"불러왔습니다\" 안내를 없앴습니다. 창은 미니맵 버튼이나 /전리품으로 엽니다.",
   },

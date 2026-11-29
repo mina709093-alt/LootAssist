@@ -670,6 +670,8 @@ function NS.EvaluateForMe(link, opts)
   end
   -- (0.10.0) 주 특성 기준 점수 (공개 함수 LootAssistAPI가 씀: 부 특성으로 판정해도 주 특성 기준 차이를 알 수 있게)
   if P.cur ~= nil then res.scoreP = { new = P.new, cur = P.cur, delta = P.new - P.cur } end
+  -- (0.10.2) 부 특성 기준 점수 (KQuestGuide 추천 장비 "부 특성 기준"이 씀)
+  if S and S.cur ~= nil then res.scoreS = { new = S.new, cur = S.cur, delta = S.new - S.cur } end
 
   if res.equippedCopy and key ~= "GREED" then
     res.reasons[#res.reasons + 1] = "같은 아이템을 이미 하나 착용 중입니다 (고유 아님, 하나 더 착용 가능)"
