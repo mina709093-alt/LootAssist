@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("LootAssist", {
+  { ver = "0.10.3",
+    "창 모양을 퀘스트 길잡이(KQuestGuide)와 같은 모양으로 바꿨습니다. 청록 강조색 대신 어두운 바탕, 창 위 파랑·보라·주황 선, 마루부리 글꼴을 씁니다(퀘스트 길잡이가 없으면 기본 글꼴). 동작은 그대로입니다.",
+  },
   { ver = "0.10.2",
     "퀘스트 길잡이 추천 장비의 \"부 특성 기준\"을 위해, 다른 상수팩 애드온에 부 특성 기준 점수도 알려 줍니다. 이 애드온의 판정은 바뀌지 않습니다.",
   },

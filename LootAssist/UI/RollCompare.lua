@@ -28,7 +28,7 @@ end
 local function getTip(i)
   if tips[i] then return tips[i] end
   local tt = CreateFrame("GameTooltip", "LootAssistCompareTooltip" .. i, UIParent, "GameTooltipTemplate")
-  tt.laHeader = NS.MakeText(tt, 11, NS.Style.accent)
+  tt.laHeader = NS.MakeText(tt, 11, NS.Style.label, true)
   tt.laHeader:SetPoint("BOTTOMLEFT", tt, "TOPLEFT", 2, 2)
   tt:Hide()
   tips[i] = tt

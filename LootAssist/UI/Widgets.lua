@@ -1,19 +1,98 @@
 -- 공용 위젯: 어두운 평면 스타일
 local _, NS = ...
 
--- 상수 스타일 색 (상수팩 공통 색)
-NS.Style = {
-  bg = { 0.035, 0.055, 0.065, 0.92 },
-  border = { 0, 0, 0, 1 },
-  panel = { 0.02, 0.035, 0.042, 1 },
-  btn = { 0.055, 0.085, 0.10, 1 },
-  btnHover = { 0.08, 0.12, 0.14, 1 },
-  btnEdge = { 0.20, 0.25, 0.28, 1 },
-  selected = { 0.045, 0.32, 0.26, 1 },
-  disabled = { 0.03, 0.045, 0.052, 1 },
-  accent = { 0.063, 0.816, 0.627 },
-  muted = { 0.55, 0.60, 0.63 },
+-- (0.10.3) 상수팩 공통 모양: KQuestGuide Skin.lua(KQG.Skin) 값과 같음. 값을 바꿀 때는 Skin.lua와 같이 고칩니다.
+--   KQuestGuide 없이도 동작하도록 값을 이 파일에 둡니다(KQG.Skin을 부르지 않음).
+local INK = {
+  title = { 1, 1, 1 },
+  text = { 0.949, 0.933, 0.902 },
+  label = { 0.76, 0.71, 0.62 },
+  off = { 0.55, 0.51, 0.45 },
 }
+local BG = { 0.078, 0.078, 0.090 }
+local BORDER = { 0.024, 0.024, 0.027 }
+local GRAD = { { 0.118, 0.565, 1 }, { 0.635, 0.369, 0.780 }, { 1, 0.604, 0.122 } }
+local ACCENT = { 0.72, 0.70, 0.66 }
+local FONT_R = "Interface\\AddOns\\KQuestGuide\\fonts\\MaruBuri-Regular.ttf"
+local FONT_B = "Interface\\AddOns\\KQuestGuide\\fonts\\MaruBuri-Bold.ttf"
+
+-- 바탕색 위에 c를 a만큼 섞은 색 (KQG의 반투명 흰색·강조색 덧칠과 같은 모양)
+local function over(c, a)
+  return { BG[1] + (c[1] - BG[1]) * a, BG[2] + (c[2] - BG[2]) * a, BG[3] + (c[3] - BG[3]) * a, 1 }
+end
+
+-- 색 표 (키는 예전과 같고 값만 KQG 모양으로 바꿨습니다)
+NS.Style = {
+  bg = { BG[1], BG[2], BG[3], 0.95 },
+  border = { BORDER[1], BORDER[2], BORDER[3], 1 },
+  panel = over({ 0, 0, 0 }, 0.3),
+  btn = over({ 1, 1, 1 }, 0.06),
+  btnHover = over({ 1, 1, 1 }, 0.12),
+  btnEdge = { BORDER[1], BORDER[2], BORDER[3], 1 },
+  selected = over(ACCENT, 0.28),
+  disabled = over({ 0, 0, 0 }, 0.2),
+  accent = ACCENT,
+  muted = INK.off,
+  title = INK.title,
+  text = INK.text,
+  label = INK.label,
+}
+
+-- DaylightUI가 있으면 그 강조색 (없거나 오류면 기본 강조색). KQG.Skin.Accent와 같음
+function NS.Accent()
+  local D = rawget(_G, "DaylightUI")
+  local st = type(D) == "table" and D.Style
+  if type(st) == "table" and type(st.Accent) == "function" then
+    local ok, r, g, b = pcall(st.Accent)
+    if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then return { r, g, b } end
+  end
+  return ACCENT
+end
+
+-- 마루부리 글꼴(KQuestGuide 폴더)을 쓰고, 없으면 기본 글꼴로
+function NS.SetFont(fs, size, bold)
+  local ok, r = pcall(fs.SetFont, fs, bold and FONT_B or FONT_R, size or 12, "")
+  if not ok or r == false then
+    pcall(fs.SetFont, fs, STANDARD_TEXT_FONT, size or 12, "")
+  end
+  return fs
+end
+
+-- 단색 칠하기 (SetColorTexture가 없으면 흰 텍스처에 색 입히기). KQG.Skin.Solid와 같음
+local function solid(tex, c, al)
+  if tex.SetColorTexture then
+    tex:SetColorTexture(c[1], c[2], c[3], al or 1)
+  else
+    tex:SetTexture("Interface\\Buttons\\WHITE8X8")
+    tex:SetVertexColor(c[1], c[2], c[3], al or 1)
+  end
+end
+
+local function grad(tex, a, b)
+  solid(tex, { 1, 1, 1 })
+  local ok = false
+  if CreateColor then
+    ok = pcall(tex.SetGradient, tex, "HORIZONTAL", CreateColor(a[1], a[2], a[3], 1), CreateColor(b[1], b[2], b[3], 1))
+  end
+  if not ok then ok = pcall(tex.SetGradientAlpha, tex, "HORIZONTAL", a[1], a[2], a[3], 1, b[1], b[2], b[3], 1) end
+  if not ok then solid(tex, a) end
+end
+
+-- 창 맨 위 파랑 → 보라 → 주황 선 (KQG.Skin.TopLine과 같은 모양)
+function NS.TopLine(f, h, inset)
+  h, inset = h or 2, inset or 1
+  local a = f:CreateTexture(nil, "ARTWORK")
+  a:SetPoint("TOPLEFT", f, "TOPLEFT", inset, -inset)
+  a:SetPoint("TOPRIGHT", f, "TOP", 0, -inset)
+  a:SetHeight(h)
+  local b = f:CreateTexture(nil, "ARTWORK")
+  b:SetPoint("TOPLEFT", f, "TOP", 0, -inset)
+  b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -inset, -inset)
+  b:SetHeight(h)
+  grad(a, GRAD[1], GRAD[2])
+  grad(b, GRAD[2], GRAD[3])
+  return a, b
+end
 
 local FLAT = "Interface\\Buttons\\WHITE8x8"
 
@@ -26,11 +105,10 @@ function NS.ApplyFlat(frame, bg, border)
   frame:SetBackdropBorderColor(e[1], e[2], e[3], e[4] or 1)
 end
 
-function NS.MakeText(parent, size, color)
+function NS.MakeText(parent, size, color, bold)
   local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  local font = fs:GetFont()
-  if font then fs:SetFont(font, size or 12, "") end
-  local c = color or { 0.92, 0.92, 0.92 }
+  NS.SetFont(fs, size, bold)
+  local c = color or INK.text
   fs:SetTextColor(c[1], c[2], c[3])
   fs:SetJustifyH("LEFT")
   return fs
@@ -54,10 +132,10 @@ function NS.MakeButton(parent, width, height, label, onClick)
     elseif self.hover then c = NS.Style.btnHover
     else c = NS.Style.btn end
     self:SetBackdropColor(c[1], c[2], c[3], c[4] or 1)
-    local e = (self.hover and self.enabledState) and NS.Style.accent or NS.Style.btnEdge
+    local e = (self.hover and self.enabledState) and NS.Accent() or NS.Style.btnEdge
     self:SetBackdropBorderColor(e[1], e[2], e[3], 1)
-    if self.enabledState then self.text:SetTextColor(0.95, 0.95, 0.95)
-    else self.text:SetTextColor(0.40, 0.40, 0.42) end
+    if self.enabledState then self.text:SetTextColor(INK.text[1], INK.text[2], INK.text[3])
+    else self.text:SetTextColor(INK.off[1] * 0.75, INK.off[2] * 0.75, INK.off[3] * 0.75) end
   end
   function b:SetSelected(v) self.selected = v and true or false; self:Repaint() end
   function b:SetEnabledState(v) self.enabledState = v and true or false; self:Repaint() end

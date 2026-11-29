@@ -81,12 +81,13 @@ function NS.CreateMainWindow()
   main:SetScript("OnDragStart", main.StartMoving)
   main:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); savePosition(self) end)
   NS.ApplyFlat(main)
+  NS.TopLine(main)
   restorePosition(main)
   main:Hide()
   tinsert(UISpecialFrames, "LootAssistMainFrame") -- ESC 로 닫기
 
   -- 제목 줄
-  local title = NS.MakeText(main, 14, NS.Style.accent)
+  local title = NS.MakeText(main, 14, NS.Style.title, true)
   title:SetPoint("TOPLEFT", 12, -10)
   title:SetText("전리품 도우미")
 
@@ -113,13 +114,13 @@ function NS.CreateMainWindow()
   main.charLine:SetWidth(W - 24)
 
   -- 주 특성
-  main.primaryLabel = NS.MakeText(main, 12, NS.Style.accent)
+  main.primaryLabel = NS.MakeText(main, 12, NS.Style.label, true)
   main.primaryLabel:SetPoint("TOPLEFT", main.charLine, "BOTTOMLEFT", 0, -16)
   main.primaryLabel:SetText("주 특성")
   main.primaryRow = buildSpecRow(main, main.primaryLabel, setPrimary)
 
   -- 부 특성
-  main.secondaryLabel = NS.MakeText(main, 12, NS.Style.accent)
+  main.secondaryLabel = NS.MakeText(main, 12, NS.Style.label, true)
   main.secondaryLabel:SetPoint("TOPLEFT", main.primaryRow.buttons[1], "BOTTOMLEFT", 0, -16)
   main.secondaryLabel:SetText("부 특성")
   main.secondaryRow = buildSpecRow(main, main.secondaryLabel, setSecondary)
@@ -134,7 +135,7 @@ function NS.CreateMainWindow()
   main.roleLine:SetWidth(W - 24)
 
   -- 파티 구성
-  main.partyLabel = NS.MakeText(main, 12, NS.Style.accent)
+  main.partyLabel = NS.MakeText(main, 12, NS.Style.label, true)
   main.partyLabel:SetPoint("TOPLEFT", main.roleLine, "BOTTOMLEFT", 0, -16)
   main.partyLabel:SetText("파티원")
   main.partyHint = NS.MakeText(main, 10, NS.Style.muted)
