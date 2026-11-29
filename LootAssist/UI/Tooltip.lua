@@ -1,6 +1,9 @@
 -- 아이템 툴팁에 내 기준 평가 한 줄 추가
 local _, NS = ...
 
+-- 이 클라이언트는 전역 GetItemInfo 가 없고 C_Item 쪽에만 있다 (2026-11-29 게임 진단)
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+
 -- 툴팁은 자주 다시 그려지므로 같은 아이템은 잠깐 결과를 재사용
 local cache = { link = nil, time = 0, result = nil }
 NS.On("SPEC_CHANGED", function() cache.link = nil end)
@@ -103,9 +106,9 @@ local function onItemTooltip(tooltip, data)
     local h = data.hyperlink
     if type(h) == "string" and not NS.IsSecret(h) then
       link = h
-    elseif type(data.id) == "number" and not NS.IsSecret(data.id) then
-      local _, l = GetItemInfo(data.id)
-      if type(l) == "string" then link = l end
+    elseif type(data.id) == "number" and not NS.IsSecret(data.id) and GetItemInfo then
+      local ok, _, l = pcall(GetItemInfo, data.id)
+      if ok and type(l) == "string" and not NS.IsSecret(l) then link = l end
     end
   end
   if not link then dbg("아이템 링크를 얻지 못했습니다"); return end

@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("LootAssist", {
+  { ver = "0.10.4",
+    "아이템 툴팁에 링크 없이 아이템 번호만 있을 때 오류가 날 수 있던 문제를 고쳤습니다(이 게임 버전에 없는 함수를 부르던 부분).",
+  },
   { ver = "0.10.3",
     "창 모양을 퀘스트 길잡이(KQuestGuide)와 같은 모양으로 바꿨습니다. 청록 강조색 대신 어두운 바탕, 창 위 파랑·보라·주황 선, 마루부리 글꼴을 씁니다(퀘스트 길잡이가 없으면 기본 글꼴). 동작은 그대로입니다.",
   },
