@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("LootAssist", {
+  { ver = "0.10.1",
+    "접속할 때마다 뜨던 \"불러왔습니다\" 안내를 없앴습니다. 창은 미니맵 버튼이나 /전리품으로 엽니다.",
+  },
   { ver = "0.10.0",
     "다른 상수팩 애드온이 내 직업·특성 기준 장비 평가를 읽을 수 있게 했습니다(읽기 전용). 퀘스트 길잡이(KQuestGuide)의 추천 장비가 다음 버전부터 이 평가를 씁니다.",
     "평가 결과에 주 특성 기준 점수도 같이 넣습니다(부 특성으로 판정한 경우에도).",

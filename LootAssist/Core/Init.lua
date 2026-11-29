@@ -126,7 +126,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     NS.Safe(NS.CreateMainWindow)
     NS.Safe(NS.CreateMinimapButton)
     NS.Safe(NS.ValidateChar)
-    NS.Print("불러왔습니다. 미니맵 버튼 또는 |cffffff00/전리품|r 으로 창을 엽니다.")
+    -- (0.10.1) 접속할 때마다 뜨던 "불러왔습니다" 안내는 뺌(업데이트·문제가 있을 때만 알림, 2026-11-29 사용자 결정)
   elseif event == "PLAYER_LEVEL_UP" then
     NS.levelOverride = tonumber(arg1)
     NS.Safe(NS.ValidateChar)
