@@ -257,6 +257,8 @@ SlashCmdList.LOOTASSIST = function(msg)
         for _, p in ipairs(list) do NS.Print("  " .. NS.Paths.Text(p)) end
       end
     end
+  elseif cmd == "bis" or cmd == "비스" then
+    NS.Safe(NS.ShowBiSRank, rest)
   elseif cmd == "minimap" then
     NS.db.minimap.hide = not NS.db.minimap.hide
     NS.Safe(NS.UpdateMinimapButton)
@@ -273,6 +275,7 @@ SlashCmdList.LOOTASSIST = function(msg)
     NS.Print("/전리품 공유 - 마지막 주사위 판정 문장을 채팅 입력창에 넣기 (보내기는 직접)")
     NS.Print("/전리품 던전 - 현재 던전의 보스별 전리품 데이터 보기")
     NS.Print("/전리품 경로 [아이템 링크 또는 번호] - 그 아이템을 얻는 곳 보기")
+    NS.Print("/전리품 bis [지금|공격대] - 내 주 특성 기준 칸별 장비 목표 후보(기본: 만렙 공격대 전, 지금: 지금 구간, 공격대: 공격대 보상) 보기")
     NS.Print("/전리품 기록 - 테스트 기록 현황 (/전리품 기록지우기 로 비우기)")
     NS.Print("/전리품 수집 - 이 캐릭터를 수집자로 켜기/끄기 (파티원 판정을 모음)")
     NS.Print("/전리품 minimap - 미니맵 버튼 숨기기/보이기")

@@ -14,6 +14,11 @@ local questIndex, questSrc -- [아이템 번호] = { { quest, req, ilvl } }, 만
 
 local function isSecret(v) return NS.IsSecret and NS.IsSecret(v) end
 
+-- (0.13.0) 공격대 지역 번호(KQG 퀘스트 자료의 지역 칸): 화산 심장부, 검은날개 둥지, 오닉시아 둥지,
+-- 줄구룹(1977·옛 번호 19), 안퀴라즈 폐허·사원, 낙스라마스. 이 지역 퀘스트 보상 경로는 raid = true
+Paths.RAID_ZONES = { [2717] = true, [2677] = true, [2159] = true, [1977] = true, [19] = true,
+  [3429] = true, [3428] = true, [3456] = true }
+
 -- KQG_REW[퀘스트] = { { 아이템, 아이템 레벨, 요구 레벨(0 = 퀘스트 최소 레벨), 분류, 하위 분류 }, ... }
 local function buildQuestIndex()
   local rew = rawget(_G, "KQG_REW")
@@ -49,20 +54,25 @@ end
 local function questInfo(qid)
   local K = rawget(_G, "KQG")
   if type(K) ~= "table" or type(K.Q) ~= "table" or type(K.F) ~= "table" then return nil end
-  local r = K.Q[qid]
-  if type(r) ~= "table" then return nil end
-  local F = K.F
   local out = {}
+  -- (0.13.0) 완료 여부는 퀘스트 자료가 없어도 확인(BiS 순위에서 끝낸 퀘스트 보상을 빼야 함)
+  if type(K.IsDone) == "function" then
+    local ok, d = pcall(K.IsDone, qid)
+    if ok and type(d) == "boolean" then out.done = d end
+  end
+  local r = K.Q[qid]
+  if type(r) ~= "table" then return out end
+  local F = K.F
   local name = F.NAME and r[F.NAME]
   if type(name) == "string" and not isSecret(name) then out.name = name end
   if F.LVL and type(r[F.LVL]) == "number" then out.level = r[F.LVL] end
   if F.MIN and type(r[F.MIN]) == "number" then out.min = r[F.MIN] end
   local s = F.START and r[F.START]
   if type(s) == "table" and type(s[7]) == "string" and s[7] ~= "" then out.side = s[7] end
-  if type(K.IsDone) == "function" then
-    local ok, d = pcall(K.IsDone, qid)
-    if ok and type(d) == "boolean" then out.done = d end
-  end
+  -- (0.13.0) 종족·직업 제한(비트 묶음, 0 또는 없음 = 모두)과 지역 번호
+  if F.RACES and type(r[F.RACES]) == "number" and r[F.RACES] ~= 0 then out.races = r[F.RACES] end
+  if F.CLASSES and type(r[F.CLASSES]) == "number" and r[F.CLASSES] ~= 0 then out.classes = r[F.CLASSES] end
+  if F.ZONE and type(r[F.ZONE]) == "number" then out.zone = r[F.ZONE] end
   return out
 end
 
@@ -77,7 +87,9 @@ function Paths.For(itemID)
     local info = questInfo(e.quest)
     if info then
       p.name, p.level, p.min, p.side, p.done = info.name, info.level, info.min, info.side, info.done
-      if p.req == 0 then p.req = info.min end
+      p.races, p.classes, p.zone = info.races, info.classes, info.zone
+      if info.zone and Paths.RAID_ZONES[info.zone] then p.raid = true end
+      if p.req == 0 and info.min then p.req = info.min end
     end
     out[#out + 1] = p
   end
@@ -88,6 +100,20 @@ function Paths.For(itemID)
   return out
 end
 
+-- (0.13.0) 경로가 하나라도 있는 아이템 번호 전체(번호 순). BiS 순위 계산의 후보 목록
+function Paths.All()
+  local seen, out = {}, {}
+  local idx = buildQuestIndex()
+  for id in pairs(idx or {}) do
+    if not seen[id] then seen[id] = true; out[#out + 1] = id end
+  end
+  for id in pairs(NS.ItemSources or {}) do
+    if type(id) == "number" and not seen[id] then seen[id] = true; out[#out + 1] = id end
+  end
+  table.sort(out)
+  return out
+end
+
 -- 채팅용 한 줄
 function Paths.Text(p)
   if p.type == "quest" then
@@ -95,6 +121,7 @@ function Paths.Text(p)
     if p.level then t = t .. (" %d레벨"):format(p.level) end
     if p.side then t = t .. " (" .. p.side .. ")" end
     if p.done == true then t = t .. " - 완료함" end
+    if p.raid then t = t .. " [공격대]" end
     return t
   elseif p.type == "boss" then
     local t = ("던전 보스: %s - %s"):format(p.dungeon, p.boss or "?")
