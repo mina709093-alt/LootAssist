@@ -16,7 +16,7 @@
 --   API.OnChange(fn)               → 특성·적중 보너스·장비·가방·레벨이 바뀌면 fn(이유)를 부름(pcall)
 --   API.ItemPaths(아이템번호)       → (0.12.0) 획득 경로 후보 목록(Core/BiSSources.lua). 퀘스트 보상 먼저, 그다음 던전 보스
 --                                    { type = "quest", quest, name, level, min, req, ilvl, side, done }  (KQuestGuide가 있을 때만)
---                                    { type = "boss", dungeon, boss, npc, chance, status, levels }
+--                                    { type = "boss", dungeon, boss, npc, chance, status, levels, instance(0.18.1) }
 --                                    지금 받을 수 있는지는 부르는 쪽이 다시 확인. 잘못된 번호면 빈 표
 --   API.BiS(아이템번호)            → (0.16.1) 계산해 둔 BiS 순위에서 칸별 3위 안이면 { text = "BiS 후보: 만렙(공격대 전) 머리 1위", list = { { tier, group, label, rank }, ... } }
 --                                    아니면 nil. 계산을 걸지 않음(/전리품 bis·목표, 던전 입장 때 계산). 계산이 끝나면 OnChange("bis")
@@ -24,7 +24,7 @@
 --                                    { tier, label, ready, cap, spec, class, total, loading, secured, worn, need,
 --                                      groups = { { group, label, need, secured, worn, target, equipped = {번호...},
 --                                                   items = { { id, rank, score, name, quality, state, stateText,
---                                                               paths = { { type, text }, ... } } } } } }
+--                                                               paths = { { type, text, ...ItemPaths 칸 } } } } } }  (0.18.1) 경로 칸 전부 복사
 --                                    계산 전이면 ready = false, groups = {}. 계산을 걸지 않음
 --   API.BiSStart(갈래)             → (0.18.0) 순위 계산 시작(화면 단추용). "ready" | "busy" | "NEED_SPEC" | "NO_PATHS"
 --                                    결과는 메모리에만 두고 저장하지 않음. 끝나면 OnChange("bis")
@@ -187,7 +187,9 @@ function API.BiSList(tier)
             local okT, s = pcall(NS.Paths.Text, path)
             if okT and type(s) == "string" then text = s end
           end
-          paths[#paths + 1] = { type = path.type, text = text }
+          local c = copy(path) -- (0.18.1) 경로 칸 전부(quest·level·dungeon·boss·levels·recipe·learned·learn 등) + text
+          c.text = text
+          paths[#paths + 1] = c
         end
         local s = state[e.id] or "need"
         row.items[#row.items + 1] = { id = e.id, rank = e.rank or i, score = e.score, name = e.name, quality = e.quality,

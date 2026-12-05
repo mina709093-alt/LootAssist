@@ -106,7 +106,8 @@ function Paths.For(itemID)
   end
   for _, s in ipairs((NS.ItemSources and NS.ItemSources[itemID]) or {}) do
     out[#out + 1] = { type = "boss", dungeon = s.dungeon.key, boss = NS.BossDisplayName(s.boss),
-      npc = s.boss.npc, chance = s.chance, status = s.dungeon.status, levels = s.dungeon.levels }
+      npc = s.boss.npc, chance = s.chance, status = s.dungeon.status, levels = s.dungeon.levels,
+      instance = s.dungeon.instance } -- (0.18.1) instance: 던전 이름(GetRealZoneText)용
   end
   local CR = crafting()
   if CR then
