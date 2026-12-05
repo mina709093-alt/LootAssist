@@ -244,6 +244,7 @@ SlashCmdList.LOOTASSIST = function(msg)
     local id = rest and (tonumber(rest:match("item:(%d+)") or "") or tonumber(rest:match("^%s*(%d+)%s*$") or ""))
     if not id then
       NS.Print("사용법: /전리품 경로 [아이템 링크 또는 번호] - 그 아이템을 얻는 곳(던전 보스, 퀘스트 보상) 보기")
+    NS.Print("/전리품 목표 [지금|공격대] - 칸별 BiS 확보·착용 진행과 다음 목표 (/전리품 목표 빼기|완료|되돌리기 [링크 또는 번호])")
     elseif not (NS.Paths and NS.Paths.For) then
       NS.Print("경로 기능을 불러오지 못했습니다.")
     else
@@ -259,6 +260,8 @@ SlashCmdList.LOOTASSIST = function(msg)
     end
   elseif cmd == "bis" or cmd == "비스" then
     NS.Safe(NS.ShowBiSRank, rest)
+  elseif cmd == "목표" or cmd == "goal" then
+    NS.Safe(NS.ShowBiSPlan, rest)
   elseif cmd == "minimap" then
     NS.db.minimap.hide = not NS.db.minimap.hide
     NS.Safe(NS.UpdateMinimapButton)

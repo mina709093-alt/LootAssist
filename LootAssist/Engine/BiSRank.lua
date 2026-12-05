@@ -159,6 +159,7 @@ local function finish(j)
   results[j.key] = out
   job = nil
   for _, cb in ipairs(j.callbacks) do NS.Safe(cb, out) end
+  if NS.BiSPlan and NS.BiSPlan.OnRankDone then NS.Safe(NS.BiSPlan.OnRankDone) end -- (0.16.0) 진행 기록 갱신
   local q = waiting
   waiting = {}
   for _, w in ipairs(q) do
@@ -341,6 +342,7 @@ local function printResult(r)
   local head = (r.tier == "pre") and ("지금 구간(%d레벨까지)"):format(r.cap)
     or (r.tier == "raid") and "만렙 공격대" or "만렙(공격대 전)"
   NS.Print(("장비 목표 후보 - %s, %s 기준 (후보 %d개 중)"):format(head, spec and spec.name or r.spec, r.total or 0))
+  local P = NS.BiSPlan -- (0.16.0) 가진 것 표시
   local any = false
   for _, g in ipairs(Rank.ORDER) do
     local list = r.groups[g]
@@ -349,7 +351,7 @@ local function printResult(r)
       local parts = {}
       for i = 1, math.min(Rank.SHOW, #list) do
         local e = list[i]
-        parts[#parts + 1] = ("%d. %s %.1f"):format(i, linkOf(e), e.score)
+        parts[#parts + 1] = ("%d. %s %.1f%s"):format(i, linkOf(e), e.score, (P and P.Mark) and P.Mark(e.id) or "")
       end
       NS.Print(("  %s: %s"):format(Rank.Label(g), table.concat(parts, "  ")))
       local p = list[1].paths[1]
