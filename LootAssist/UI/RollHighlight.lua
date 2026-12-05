@@ -114,6 +114,50 @@ local function ensureDeco(frame)
   return d
 end
 
+-- (0.14.0) BiS 단추: 입찰 버튼 위에 붙는 작은 금색 표. 누르는 기능은 없고 마우스를 올리면 어느 갈래 몇 위인지 보여 줌
+local function showBadgeTip(owner)
+  local frame = owner.__laFrame
+  local id = frame and rollIDOf(frame)
+  local a = id and NS.rollAdvice[id]
+  if not a or not a.bisText or not GameTooltip then return end
+  GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+  GameTooltip:AddLine("|cffffd100BiS 후보 - 입찰을 강하게 권합니다|r")
+  GameTooltip:AddLine(a.bisText, 0.9, 0.9, 0.9, true)
+  GameTooltip:AddLine("/전리품 bis 로 칸별 순위를 봅니다. 선택은 직접 합니다.", 0.55, 0.60, 0.63, true)
+  GameTooltip:Show()
+end
+
+local function ensureBadge(d)
+  if d.badge or not canAttachFrame(d.frame) then return d.badge end
+  local b = CreateFrame("Frame", nil, d.frame)
+  b:SetSize(34, 16)
+  b:SetFrameLevel((d.frame:GetFrameLevel() or 0) + 5)
+  local bg = b:CreateTexture(nil, "BACKGROUND")
+  bg:SetAllPoints()
+  bg:SetColorTexture(0.12, 0.09, 0.02, 0.9)
+  local edge = b:CreateTexture(nil, "BACKGROUND", nil, -1) -- 금색 테두리(배경 뒤, 1px 밖으로)
+  edge:SetPoint("TOPLEFT", -1, 1)
+  edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  edge:SetColorTexture(1, 0.82, 0, 0.9)
+  local t = NS.MakeText(b, 10, nil, true)
+  t:SetPoint("CENTER")
+  t:SetText("|cffffd100BiS|r")
+  b.__laFrame = d.frame
+  b:EnableMouse(true)
+  b:SetScript("OnEnter", showBadgeTip)
+  b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  b:Hide()
+  d.badge = b
+  return b
+end
+
+local function hideBadge(d)
+  if not d.badge then return end
+  pcall(d.badge.EnableMouse, d.badge, false)
+  pcall(d.badge.SetAlpha, d.badge, 0) -- 전투 중 숨기지 못해도 안 보이게(창이 다른 주사위로 재사용될 때)
+  if canAttachFrame(d.frame) then d.badge:Hide() end
+end
+
 -- 툴팁용 투명 영역 (글자 위에만, 버튼은 덮지 않음)
 local function ensureHit(d)
   if d.hit or not canAttachFrame(d.frame) then return d.hit end
@@ -140,6 +184,7 @@ local function clear(frame)
   if not d then return end
   d.text:Hide()
   hideGlows(d)
+  hideBadge(d)
   if d.hit then
     pcall(d.hit.EnableMouse, d.hit, false)
     if canAttachFrame(frame) then d.hit:Hide() end
@@ -175,6 +220,20 @@ local function decorate(frame)
     g.tex:SetAlpha(STRONG[a.final] and 1 or 0.8)
     g.tex:Show()
     if g.anim and STRONG[a.final] then g.anim:Play() end
+  end
+  -- (0.14.0) BiS 후보면 입찰 버튼 위에 BiS 단추
+  if a.bis then
+    local b = ensureBadge(d)
+    if b then
+      local need = getButton(frame, "NeedButton")
+      b:ClearAllPoints()
+      if need then b:SetPoint("BOTTOM", need, "TOP", 0, 2) else b:SetPoint("LEFT", d.text, "RIGHT", 6, 0) end
+      pcall(b.EnableMouse, b, true)
+      pcall(b.SetAlpha, b, 1)
+      if canAttachFrame(frame) then b:Show() end
+    end
+  else
+    hideBadge(d)
   end
 end
 
@@ -215,7 +274,7 @@ function NS.SetRollAdvice(rollID, r)
   if n > 30 then NS.rollAdvice = {} end
   local v = NS.FINAL[r.final] or {}
   NS.rollAdvice[rollID] = { final = r.final, label = r.label, colored = r.colored, color = v.color,
-    reasons = r.reasons or {} }
+    reasons = r.reasons or {}, bis = r.bis, bisText = r.bisText }
   NS.UpdateRollHighlights()
   if NS.UpdateRollCards then NS.Safe(NS.UpdateRollCards, rollID) end
   -- 게임 창이나 DaylightUI 카드가 늦게 준비되는 경우를 대비해 한 번 더

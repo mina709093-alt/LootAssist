@@ -374,6 +374,69 @@ function NS.ShowBiSRank(arg)
   end
 end
 
+-- (0.14.0) 주사위 창 BiS 표시 ---------------------------------------------------
+Rank.BADGE_TOP = 3 -- 이 순위 안이면 BiS 후보로 표시
+Rank.TIER_LABEL = { pre = "지금 구간", final = "만렙(공격대 전)", raid = "공격대" }
+local BADGE_FINAL = { BID = true, BID_STRONG = true, YIELD = true, YIELD_MAYBE = true }
+
+-- 이 추천에 BiS 표시를 붙일 수 있는 판정인지
+function Rank.CanBadge(r) return type(r) == "table" and BADGE_FINAL[r.final] == true end
+
+-- 세 갈래 순위가 모두 계산돼 있는지
+function Rank.AllReady()
+  return Rank.Get("pre") ~= nil and Rank.Get("final") ~= nil and Rank.Get("raid") ~= nil
+end
+
+-- 계산해 둔 결과에서 BADGE_TOP 안에 드는 갈래 목록(없으면 nil)
+function Rank.Badge(itemID)
+  local out
+  for _, e in ipairs(Rank.Info(itemID)) do
+    if e.rank <= Rank.BADGE_TOP then
+      out = out or {}
+      out[#out + 1] = e
+    end
+  end
+  return out
+end
+
+-- 세 갈래 순위를 미리 계산해 둠(이미 있으면 그대로). onDone은 갈래 하나가 끝날 때마다 불림
+function Rank.Warm(onDone)
+  for _, tier in ipairs({ "pre", "final", "raid" }) do
+    if not Rank.Get(tier) then Rank.Start(tier, onDone) end
+  end
+end
+
+-- 최종 추천(NS.Advise 결과)에 BiS 표시를 덧씌움. 붙였으면 true
+--   입찰 추천이면 "적극 입찰"로 올림. 양보 추천은 판정은 두고 표시만. 차비·장비 아님·정보 부족은 건드리지 않음
+function NS.ApplyBiS(r, itemID)
+  if type(r) ~= "table" or r.bis or not BADGE_FINAL[r.final] then return false end
+  local list = Rank.Badge(itemID)
+  if not list then return false end
+  -- 만렙이면 "지금 구간"과 "만렙(공격대 전)" 순위가 같음: 같은 칸·같은 순위면 지금 구간 줄은 뺌
+  local fin = {}
+  for _, e in ipairs(list) do if e.tier == "final" then fin[e.group] = e.rank end end
+  local kept = {}
+  for _, e in ipairs(list) do
+    if not (e.tier == "pre" and fin[e.group] == e.rank) then kept[#kept + 1] = e end
+  end
+  list = kept
+  local parts = {}
+  for _, e in ipairs(list) do
+    parts[#parts + 1] = ("%s %s %d위"):format(Rank.TIER_LABEL[e.tier] or e.tier, Rank.Label(e.group), e.rank)
+  end
+  r.bis = list
+  r.bisText = "BiS 후보: " .. table.concat(parts, ", ")
+  r.reasons = r.reasons or {}
+  table.insert(r.reasons, 1, r.bisText)
+  if r.final == "BID" or r.final == "BID_STRONG" then
+    local v = NS.FINAL.BID_STRONG
+    r.final, r.label = "BID_STRONG", v.label
+    r.colored = "|cff" .. v.color .. v.label .. "|r"
+  end
+  r.colored = "|cffffd100[BiS]|r " .. (r.colored or "")
+  return true
+end
+
 -- 퀘스트를 끝내면 받을 수 있는 보상이 바뀌므로 결과를 비움
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("QUEST_TURNED_IN")
