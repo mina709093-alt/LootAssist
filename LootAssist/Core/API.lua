@@ -18,6 +18,8 @@
 --                                    { type = "quest", quest, name, level, min, req, ilvl, side, done }  (KQuestGuide가 있을 때만)
 --                                    { type = "boss", dungeon, boss, npc, chance, status, levels }
 --                                    지금 받을 수 있는지는 부르는 쪽이 다시 확인. 잘못된 번호면 빈 표
+--   API.BiS(아이템번호)            → (0.16.1) 계산해 둔 BiS 순위에서 칸별 3위 안이면 { text = "BiS 후보: 만렙(공격대 전) 머리 1위", list = { { tier, group, label, rank }, ... } }
+--                                    아니면 nil. 계산을 걸지 않음(/전리품 bis·목표, 던전 입장 때 계산). 계산이 끝나면 OnChange("bis")
 local _, NS = ...
 
 local API = { version = 1 }
@@ -115,12 +117,26 @@ function API.ItemPaths(itemID)
   return copy(list)
 end
 
+function API.BiS(itemID)
+  local R = NS.BiSRank
+  itemID = tonumber(itemID)
+  if not (itemID and R and R.BadgeText) then return nil end
+  local ok, text, list = pcall(R.BadgeText, itemID)
+  if not ok or not text then return nil end
+  local out = { text = text, list = {} }
+  for _, e in ipairs(list or {}) do
+    out.list[#out.list + 1] = { tier = e.tier, group = e.group, label = R.Label(e.group), rank = e.rank }
+  end
+  return out
+end
+
 function API.OnChange(fn)
   if type(fn) == "function" then watchers[#watchers + 1] = fn end
 end
 
 NS.On("SPEC_CHANGED", function() Changed("spec") end)
 NS.On("HIT_BONUS_CHANGED", function() Changed("hit") end)
+NS.On("BIS_RANK_DONE", function() Changed("bis") end) -- (0.16.1)
 do
   local f = CreateFrame("Frame")
   for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP" }) do

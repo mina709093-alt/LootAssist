@@ -160,6 +160,7 @@ local function finish(j)
   job = nil
   for _, cb in ipairs(j.callbacks) do NS.Safe(cb, out) end
   if NS.BiSPlan and NS.BiSPlan.OnRankDone then NS.Safe(NS.BiSPlan.OnRankDone) end -- (0.16.0) 진행 기록 갱신
+  if NS.Fire then NS.Fire("BIS_RANK_DONE", out.tier) end -- (0.16.1) 공개 함수 쪽에 알림(LootAssistAPI.OnChange "bis")
   local q = waiting
   waiting = {}
   for _, w in ipairs(q) do
