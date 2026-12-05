@@ -20,6 +20,14 @@
 --                                    지금 받을 수 있는지는 부르는 쪽이 다시 확인. 잘못된 번호면 빈 표
 --   API.BiS(아이템번호)            → (0.16.1) 계산해 둔 BiS 순위에서 칸별 3위 안이면 { text = "BiS 후보: 만렙(공격대 전) 머리 1위", list = { { tier, group, label, rank }, ... } }
 --                                    아니면 nil. 계산을 걸지 않음(/전리품 bis·목표, 던전 입장 때 계산). 계산이 끝나면 OnChange("bis")
+--   API.BiSList(갈래)              → (0.18.0) 갈래("final"|"raid"|"pre") 하나의 칸별 상위 3위. 상황 비서 [장비] 화면용
+--                                    { tier, label, ready, cap, spec, class, total, loading, secured, worn, need,
+--                                      groups = { { group, label, need, secured, worn, target, equipped = {번호...},
+--                                                   items = { { id, rank, score, name, quality, state, stateText,
+--                                                               paths = { { type, text }, ... } } } } } }
+--                                    계산 전이면 ready = false, groups = {}. 계산을 걸지 않음
+--   API.BiSStart(갈래)             → (0.18.0) 순위 계산 시작(화면 단추용). "ready" | "busy" | "NEED_SPEC" | "NO_PATHS"
+--                                    결과는 메모리에만 두고 저장하지 않음. 끝나면 OnChange("bis")
 local _, NS = ...
 
 local API = { version = 1 }
@@ -128,6 +136,78 @@ function API.BiS(itemID)
     out.list[#out.list + 1] = { tier = e.tier, group = e.group, label = R.Label(e.group), rank = e.rank }
   end
   return out
+end
+
+-- (0.18.0) BiS 화면용 ------------------------------------------------------------
+-- 칸(group) → 장비 칸 번호. 반지·장신구는 두 칸
+local GROUP_SLOTS = { [11] = { 11, 12 }, [13] = { 13, 14 } }
+
+local function equippedIn(g)
+  local out = {}
+  if type(GetInventoryItemID) ~= "function" then return out end
+  for _, slot in ipairs(GROUP_SLOTS[g] or { g }) do
+    local ok, id = pcall(GetInventoryItemID, "player", slot)
+    if ok and type(id) == "number" and not (NS.IsSecret and NS.IsSecret(id)) then out[#out + 1] = id end
+  end
+  return out
+end
+
+-- 갈래 하나의 칸별 상위 3위·상태·얻는 곳(복사본). 계산 전이면 ready = false (계산은 걸지 않음)
+function API.BiSList(tier)
+  local R, P = NS.BiSRank, NS.BiSPlan
+  tier = (R and R.NormTier) and R.NormTier(tier) or "final"
+  local out = { tier = tier, label = (R and R.TIER_LABEL and R.TIER_LABEL[tier]) or tier, ready = false,
+    secured = 0, worn = 0, need = 0, groups = {} }
+  if not (R and R.Get) then return out end
+  local ok, r = pcall(R.Get, tier)
+  if not ok or type(r) ~= "table" or type(r.groups) ~= "table" then return out end
+  out.ready, out.cap, out.spec, out.class, out.total, out.loading = true, r.cap, r.spec, r.class, r.total, r.loading
+  local pr
+  if P and P.Progress then
+    local okP, v = pcall(P.Progress, r)
+    if okP and type(v) == "table" then pr = v end
+  end
+  if pr then out.secured, out.worn, out.need = pr.secured or 0, pr.worn or 0, pr.total or 0 end
+  local top = R.BADGE_TOP or 3
+  for _, g in ipairs(R.ORDER or {}) do
+    local list = r.groups[g]
+    if type(list) == "table" and #list > 0 then
+      local p = pr and pr.groups and pr.groups[g]
+      local state = {}
+      for _, it in ipairs((p and p.items) or {}) do state[it.e.id] = it.state end
+      local row = { group = g, label = R.Label(g), need = (p and p.need) or 1, secured = (p and p.secured) or 0,
+        worn = (p and p.worn) or 0, target = p and p.target and p.target.e and p.target.e.id or nil,
+        equipped = equippedIn(g), items = {} }
+      for i = 1, math.min(top, #list) do
+        local e = list[i]
+        local paths = {}
+        for _, path in ipairs(e.paths or {}) do
+          local text
+          if NS.Paths and NS.Paths.Text then
+            local okT, s = pcall(NS.Paths.Text, path)
+            if okT and type(s) == "string" then text = s end
+          end
+          paths[#paths + 1] = { type = path.type, text = text }
+        end
+        local s = state[e.id] or "need"
+        row.items[#row.items + 1] = { id = e.id, rank = e.rank or i, score = e.score, name = e.name, quality = e.quality,
+          state = s, stateText = P and P.STATE_TEXT and P.STATE_TEXT[s] or s, paths = paths }
+      end
+      out.groups[#out.groups + 1] = row
+    end
+  end
+  return out
+end
+
+-- 순위 계산을 시작함(사용자가 화면에서 누를 때만). 결과는 메모리에만 둠, 끝나면 OnChange("bis")
+--   → "ready"(이미 있음) | "busy"(계산 중) | "NEED_SPEC" | "NO_PATHS"
+function API.BiSStart(tier)
+  local R = NS.BiSRank
+  if not (R and R.Start) then return "NO_PATHS" end
+  local ok, r, why = pcall(R.Start, tier)
+  if not ok then return "NO_PATHS" end
+  if r then return "ready" end
+  return why or "busy"
 end
 
 function API.OnChange(fn)

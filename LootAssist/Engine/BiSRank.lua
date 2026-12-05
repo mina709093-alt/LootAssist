@@ -123,6 +123,7 @@ end
 --   tier "raid"는 공격대 것만, 나머지 갈래는 공격대 것을 뺍니다.
 local function consider(j, id, it)
   if (it.reqLevel or 0) > j.cap then return end
+  if j.noTwoHand and it.equipLoc == "INVTYPE_2HWEAPON" then return end -- (0.18.0) 방패 드는 탱커는 양손 무기를 뺌
   local el = NS.CheckEligibility(it, j.class, math.min(j.cap, Rank.MAX_LEVEL))
   if not el.ok or el.nonPrimaryArmor then return end
   local score = NS.SpecScore(it, j.class, j.spec)
@@ -139,6 +140,14 @@ local function consider(j, id, it)
   if not list then list = {}; j.groups[g] = list end
   list[#list + 1] = { id = id, score = score, ilvl = it.itemLevel, req = it.reqLevel,
     equipLoc = it.equipLoc, name = it.name, quality = it.quality, paths = paths, raid = wantRaid or nil }
+end
+
+-- (0.18.0) 방패를 드는 탱커(전사·성기사 방어)인지. 주무기 칸이 한손·양손을 한 줄로 비교해서,
+--   점수식이 무기 공격력·체력을 보는 탱커에겐 양손 지팡이가 1위로 올라왔음(2026-12-06 게임 확인)
+function Rank.NoTwoHand(class, spec)
+  local s = NS.GetSpec and NS.GetSpec(class, spec)
+  local c = NS.Classes and NS.Classes[class]
+  return (s and s.role == "TANK" and c and c.armor and c.armor.SHIELD) and true or false
 end
 
 local function keyOf(tier, class, spec, cap) return table.concat({ tier, class, spec, cap }, "|") end
@@ -296,6 +305,7 @@ function Rank.Start(tier, onDone, opts)
   local j = { key = key, tier = tier, class = c.class, spec = c.spec, level = c.level, cap = c.cap,
     side = myFaction(), raceBit = raceBit, classBit = classBit, queue = NS.Paths.All(), pos = 1, pending = {}, retry = 0, groups = {},
     callbacks = {}, sync = opts and opts.sync }
+  j.noTwoHand = Rank.NoTwoHand(c.class, c.spec)
   j.total = #j.queue
   if onDone then j.callbacks[1] = onDone end
   job = j
