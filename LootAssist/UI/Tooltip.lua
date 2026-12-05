@@ -79,6 +79,13 @@ local function addLines(tooltip, link)
         0.78, 0.78, 0.78, true)
     end
   end
+  -- (0.15.0) BiS 후보: 이미 계산해 둔 순위에서만 찾음(여기서 계산을 걸지 않음)
+  local Rank = NS.BiSRank
+  local id = link:match("item:(%d+)")
+  if Rank and Rank.BadgeText and id then
+    local text = Rank.BadgeText(id)
+    if text then tooltip:AddLine("  |cffffd100" .. text .. "|r", 0.78, 0.78, 0.78, true) end
+  end
 end
 
 -- 줄을 넣은 뒤 Show 를 다시 불러 크기를 맞춘다. DaylightUI "Rich" 툴팁은 이 Show 에서 다른 애드온 줄을 카드로 가져간다

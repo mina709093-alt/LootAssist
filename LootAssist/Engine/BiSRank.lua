@@ -136,7 +136,7 @@ local function consider(j, id, it)
   local list = j.groups[g]
   if not list then list = {}; j.groups[g] = list end
   list[#list + 1] = { id = id, score = score, ilvl = it.itemLevel, req = it.reqLevel,
-    equipLoc = it.equipLoc, name = it.name, paths = paths, raid = wantRaid or nil }
+    equipLoc = it.equipLoc, name = it.name, quality = it.quality, paths = paths, raid = wantRaid or nil }
 end
 
 local function keyOf(tier, class, spec, cap) return table.concat({ tier, class, spec, cap }, "|") end
@@ -319,14 +319,20 @@ function Rank.Info(itemID)
   return out
 end
 
--- 채팅용: 아이템 링크(색 있는 것이 있으면 그것)
+-- 품질 색(0 하급 ~ 5 전설). 게임 전역 색 표에 기대지 않음
+local QUALITY_COLOR = { [0] = "9d9d9d", "ffffff", "1eff00", "0070dd", "a335ee", "ff8000" }
+
+-- 채팅용: 아이템 링크. 게임 캐시에서 밀려나 링크를 못 받으면 번호로 링크를 직접 만듦
+--   (0.15.0) 예전엔 "[이름]" 글자만 찍어 마우스를 올려도 툴팁이 안 떴음
 local function linkOf(e)
   if C_Item and C_Item.GetItemInfo then
     local ok, _, link = pcall(C_Item.GetItemInfo, e.id)
     if ok and type(link) == "string" and not (NS.IsSecret and NS.IsSecret(link)) then return link end
   end
-  return ("[%s]"):format(e.name or e.id)
+  local color = QUALITY_COLOR[e.quality or 1] or "ffffff"
+  return ("|cff%s|Hitem:%d|h[%s]|h|r"):format(color, e.id, tostring(e.name or e.id))
 end
+Rank.LinkOf = linkOf -- 시험용
 
 Rank.SHOW = 3 -- 채팅에 칸마다 보여 주는 수
 
@@ -406,12 +412,10 @@ function Rank.Warm(onDone)
   end
 end
 
--- 최종 추천(NS.Advise 결과)에 BiS 표시를 덧씌움. 붙였으면 true
---   입찰 추천이면 "적극 입찰"로 올림. 양보 추천은 판정은 두고 표시만. 차비·장비 아님·정보 부족은 건드리지 않음
-function NS.ApplyBiS(r, itemID)
-  if type(r) ~= "table" or r.bis or not BADGE_FINAL[r.final] then return false end
+-- (0.15.0) BiS 표시 문구: "BiS 후보: 갈래 칸 N위, ..." 와 그 목록(없으면 nil). 계산해 둔 결과만 읽음
+function Rank.BadgeText(itemID)
   local list = Rank.Badge(itemID)
-  if not list then return false end
+  if not list then return nil end
   -- 만렙이면 "지금 구간"과 "만렙(공격대 전)" 순위가 같음: 같은 칸·같은 순위면 지금 구간 줄은 뺌
   local fin = {}
   for _, e in ipairs(list) do if e.tier == "final" then fin[e.group] = e.rank end end
@@ -419,13 +423,21 @@ function NS.ApplyBiS(r, itemID)
   for _, e in ipairs(list) do
     if not (e.tier == "pre" and fin[e.group] == e.rank) then kept[#kept + 1] = e end
   end
-  list = kept
   local parts = {}
-  for _, e in ipairs(list) do
+  for _, e in ipairs(kept) do
     parts[#parts + 1] = ("%s %s %d위"):format(Rank.TIER_LABEL[e.tier] or e.tier, Rank.Label(e.group), e.rank)
   end
+  return "BiS 후보: " .. table.concat(parts, ", "), kept
+end
+
+-- 최종 추천(NS.Advise 결과)에 BiS 표시를 덧씌움. 붙였으면 true
+--   입찰 추천이면 "적극 입찰"로 올림. 양보 추천은 판정은 두고 표시만. 차비·장비 아님·정보 부족은 건드리지 않음
+function NS.ApplyBiS(r, itemID)
+  if type(r) ~= "table" or r.bis or not BADGE_FINAL[r.final] then return false end
+  local text, list = Rank.BadgeText(itemID)
+  if not text then return false end
   r.bis = list
-  r.bisText = "BiS 후보: " .. table.concat(parts, ", ")
+  r.bisText = text
   r.reasons = r.reasons or {}
   table.insert(r.reasons, 1, r.bisText)
   if r.final == "BID" or r.final == "BID_STRONG" then
