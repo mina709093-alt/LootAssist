@@ -83,8 +83,19 @@ local function addLines(tooltip, link)
   local Rank = NS.BiSRank
   local id = link:match("item:(%d+)")
   if Rank and Rank.BadgeText and id then
-    local text = Rank.BadgeText(id)
-    if text then tooltip:AddLine("  |cffffd100" .. text .. "|r", 0.78, 0.78, 0.78, true) end
+    local text, list = Rank.BadgeText(id)
+    if text then
+      tooltip:AddLine("  |cffffd100" .. text .. "|r", 0.78, 0.78, 0.78, true)
+      -- (0.17.0) 얻는 곳 한 줄(계산 때 저장한 첫 경로). 1위가 아니어도 보이게
+      local p
+      for _, e in ipairs(list or {}) do
+        if type(e.paths) == "table" and e.paths[1] then p = e.paths[1] break end
+      end
+      if p and NS.Paths and NS.Paths.Text then
+        local ok, s = pcall(NS.Paths.Text, p)
+        if ok and type(s) == "string" then tooltip:AddLine("    얻는 곳: " .. s, 0.78, 0.78, 0.78, true) end
+      end
+    end
   end
 end
 

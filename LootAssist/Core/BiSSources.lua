@@ -4,6 +4,7 @@
 --   · 퀘스트 보상: KQuestGuide가 있으면 그 보상 자료(KQG_REW)를 거꾸로 찾음. 퀘스트 이름·레벨·진영은 KQG.Q
 -- 다른 애드온 자료는 실행 중에 읽기만 하고(rawget), 없으면 그 경로만 비웁니다.
 -- 색인은 처음 부를 때 만듭니다(로드할 때는 아무것도 하지 않음). 저장 자료는 쓰지 않습니다.
+--   · (0.17.0) 제작: 아제로스 비서 제작 모듈(Crafting 서비스 ForItem·CraftItems)이 있으면 그 레시피
 -- 색인은 "후보 목록"입니다. 지금 받을 수 있는지는 부르는 쪽이 다시 확인합니다(완료·레벨·진영).
 local _, NS = ...
 
@@ -13,6 +14,16 @@ NS.Paths = Paths
 local questIndex, questSrc -- [아이템 번호] = { { quest, req, ilvl } }, 만들 때 쓴 KQG_REW 표
 
 local function isSecret(v) return NS.IsSecret and NS.IsSecret(v) end
+
+-- (0.17.0) 제작 비서 서비스(없거나 옛 버전이면 nil)
+local function crafting()
+  local AC = rawget(_G, "AzerothCompanion")
+  if type(AC) ~= "table" or type(AC.Get) ~= "function" then return nil end
+  local ok, CR = pcall(AC.Get, "Crafting")
+  if not ok or type(CR) ~= "table" or type(CR.ForItem) ~= "function" or type(CR.CraftItems) ~= "function" then return nil end
+  return CR
+end
+Paths.Crafting = crafting
 
 -- (0.13.0) 공격대 지역 번호(KQG 퀘스트 자료의 지역 칸): 화산 심장부, 검은날개 둥지, 오닉시아 둥지,
 -- 줄구룹(1977·옛 번호 19), 안퀴라즈 폐허·사원, 낙스라마스. 이 지역 퀘스트 보상 경로는 raid = true
@@ -97,6 +108,14 @@ function Paths.For(itemID)
     out[#out + 1] = { type = "boss", dungeon = s.dungeon.key, boss = NS.BossDisplayName(s.boss),
       npc = s.boss.npc, chance = s.chance, status = s.dungeon.status, levels = s.dungeon.levels }
   end
+  local CR = crafting()
+  if CR then
+    local ok, list = pcall(CR.ForItem, itemID)
+    for _, e in ipairs((ok and type(list) == "table") and list or {}) do
+      out[#out + 1] = { type = "craft", recipe = e.id, name = e.name, prof = e.prof, profName = e.profName,
+        learned = e.learned == true, learn = e.learn, grade = e.grade, teach = e.teach, noSource = e.sources == nil }
+    end
+  end
   return out
 end
 
@@ -109,6 +128,13 @@ function Paths.All()
   end
   for id in pairs(NS.ItemSources or {}) do
     if type(id) == "number" and not seen[id] then seen[id] = true; out[#out + 1] = id end
+  end
+  local CR = crafting()
+  if CR then
+    local ok, items = pcall(CR.CraftItems)
+    for id in pairs((ok and type(items) == "table") and items or {}) do
+      if type(id) == "number" and not seen[id] then seen[id] = true; out[#out + 1] = id end
+    end
   end
   table.sort(out)
   return out
@@ -127,6 +153,21 @@ function Paths.Text(p)
     local t = ("던전 보스: %s - %s"):format(p.dungeon, p.boss or "?")
     if p.chance then t = t .. (" (%.1f%%)"):format(p.chance) end
     if p.status and p.status ~= "verified" then t = t .. " [" .. p.status .. "]" end
+    return t
+  elseif p.type == "craft" then
+    local t = ("제작: %s"):format(p.profName or tostring(p.prof or "?"))
+    t = t .. (type(p.learn) == "number" and (" 숙련 %d"):format(p.learn) or " (배우는 숙련: 자료에 없음)")
+    local name = p.name
+    if not name and C_Spell and C_Spell.GetSpellName and p.recipe then
+      local ok, n = pcall(C_Spell.GetSpellName, p.recipe)
+      if ok and type(n) == "string" and not isSecret(n) then name = n end
+    end
+    t = t .. " - " .. (name or ("레시피 " .. tostring(p.recipe)))
+    if p.learned then
+      t = t .. " (배움)"
+    else
+      t = t .. " (안 배움" .. (p.noSource and ", 도안 획득처: 자료에 없음" or "") .. ")"
+    end
     return t
   end
   return tostring(p.type)

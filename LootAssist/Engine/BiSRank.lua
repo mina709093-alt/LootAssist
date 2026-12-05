@@ -110,6 +110,8 @@ local function openPaths(id, j)
     elseif p.type == "boss" then
       use = true
       if j.tier == "pre" and type(p.levels) == "table" and p.levels[1] then use = p.levels[1] <= j.cap end
+    elseif p.type == "craft" then
+      use = true -- (0.17.0) 제작품은 직접 못 만들어도 사거나 부탁할 수 있음(레벨은 아이템 요구 레벨로 거름)
     end
     if use then out[#out + 1] = p end
   end
@@ -314,7 +316,7 @@ function Rank.Info(itemID)
     local r = Rank.Get(tier)
     for g, list in pairs((r and r.groups) or {}) do
       for _, e in ipairs(list) do
-        if e.id == itemID then out[#out + 1] = { tier = tier, group = g, rank = e.rank, score = e.score } end
+        if e.id == itemID then out[#out + 1] = { tier = tier, group = g, rank = e.rank, score = e.score, paths = e.paths } end
       end
     end
   end
