@@ -2,6 +2,10 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("LootAssist", {
+  { ver = "0.12.0",
+    "장비 목표(BiS) 기능의 첫 단계로, 아이템을 어디서 얻는지 모아 보는 명령을 더했습니다: /전리품 경로 [아이템 링크 또는 번호]. 던전 보스 드롭과, 퀘스트 길잡이(KQuestGuide)가 있으면 퀘스트 보상까지 보여 줍니다.",
+    "기존 판정·툴팁·주사위 추천은 그대로입니다.",
+  },
   { ver = "0.11.0",
     "아제로스 비서(AzerothCompanion)가 설치되어 있으면 /비서 화면에 지금 고른 주·부 특성이 한 줄 나오고, 비서 모듈 목록에 전리품 도우미가 붙습니다. 이 애드온의 기능은 그대로입니다.",
     "비서가 없으면 지금과 똑같이 혼자 동작합니다.",

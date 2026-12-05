@@ -14,6 +14,10 @@
 --   API.Sources(아이템번호)         → { { dungeon = 던전 key, boss = 보스 이름(한글 우선), npc, chance, status }, ... }
 --   API.DungeonBosses(던전 key)     → { status, bosses = { { npc, name, ko, rare, items = {...} }, ... } } 또는 nil
 --   API.OnChange(fn)               → 특성·적중 보너스·장비·가방·레벨이 바뀌면 fn(이유)를 부름(pcall)
+--   API.ItemPaths(아이템번호)       → (0.12.0) 획득 경로 후보 목록(Core/BiSSources.lua). 퀘스트 보상 먼저, 그다음 던전 보스
+--                                    { type = "quest", quest, name, level, min, req, ilvl, side, done }  (KQuestGuide가 있을 때만)
+--                                    { type = "boss", dungeon, boss, npc, chance, status, levels }
+--                                    지금 받을 수 있는지는 부르는 쪽이 다시 확인. 잘못된 번호면 빈 표
 local _, NS = ...
 
 local API = { version = 1 }
@@ -102,6 +106,13 @@ function API.DungeonBosses(key)
     end
   end
   return nil
+end
+
+function API.ItemPaths(itemID)
+  if not (NS.Paths and NS.Paths.For) then return {} end
+  local ok, list = pcall(NS.Paths.For, itemID)
+  if not ok or type(list) ~= "table" then return {} end
+  return copy(list)
 end
 
 function API.OnChange(fn)

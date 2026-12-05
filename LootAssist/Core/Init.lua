@@ -240,6 +240,23 @@ SlashCmdList.LOOTASSIST = function(msg)
   elseif cmd == "기록지우기" then
     NS.db.log = {}
     NS.Print("테스트 기록을 지웠습니다.")
+  elseif cmd == "경로" or cmd == "paths" then
+    local id = rest and (tonumber(rest:match("item:(%d+)") or "") or tonumber(rest:match("^%s*(%d+)%s*$") or ""))
+    if not id then
+      NS.Print("사용법: /전리품 경로 [아이템 링크 또는 번호] - 그 아이템을 얻는 곳(던전 보스, 퀘스트 보상) 보기")
+    elseif not (NS.Paths and NS.Paths.For) then
+      NS.Print("경로 기능을 불러오지 못했습니다.")
+    else
+      local ok, list = pcall(NS.Paths.For, id)
+      if not ok or type(list) ~= "table" then
+        NS.Print("경로를 읽는 중 오류가 났습니다.")
+      elseif #list == 0 then
+        NS.Print(("아이템 %d: 알고 있는 획득 경로가 없습니다."):format(id))
+      else
+        NS.Print(("아이템 %d: 획득 경로 %d곳"):format(id, #list))
+        for _, p in ipairs(list) do NS.Print("  " .. NS.Paths.Text(p)) end
+      end
+    end
   elseif cmd == "minimap" then
     NS.db.minimap.hide = not NS.db.minimap.hide
     NS.Safe(NS.UpdateMinimapButton)
@@ -255,6 +272,7 @@ SlashCmdList.LOOTASSIST = function(msg)
     NS.Print("/전리품 파티 - 파티원 특성/장비 정보 출처 보기")
     NS.Print("/전리품 공유 - 마지막 주사위 판정 문장을 채팅 입력창에 넣기 (보내기는 직접)")
     NS.Print("/전리품 던전 - 현재 던전의 보스별 전리품 데이터 보기")
+    NS.Print("/전리품 경로 [아이템 링크 또는 번호] - 그 아이템을 얻는 곳 보기")
     NS.Print("/전리품 기록 - 테스트 기록 현황 (/전리품 기록지우기 로 비우기)")
     NS.Print("/전리품 수집 - 이 캐릭터를 수집자로 켜기/끄기 (파티원 판정을 모음)")
     NS.Print("/전리품 minimap - 미니맵 버튼 숨기기/보이기")

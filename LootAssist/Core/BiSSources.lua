@@ -1,0 +1,109 @@
+-- (0.12.0) BiS 1단계: 아이템 획득 경로 색인
+-- 아이템 번호 하나로 "어디서 얻는지"를 모읍니다. 지금 모으는 경로:
+--   · 던전 보스: 이 애드온의 던전 자료(NS.ItemSources)
+--   · 퀘스트 보상: KQuestGuide가 있으면 그 보상 자료(KQG_REW)를 거꾸로 찾음. 퀘스트 이름·레벨·진영은 KQG.Q
+-- 다른 애드온 자료는 실행 중에 읽기만 하고(rawget), 없으면 그 경로만 비웁니다.
+-- 색인은 처음 부를 때 만듭니다(로드할 때는 아무것도 하지 않음). 저장 자료는 쓰지 않습니다.
+-- 색인은 "후보 목록"입니다. 지금 받을 수 있는지는 부르는 쪽이 다시 확인합니다(완료·레벨·진영).
+local _, NS = ...
+
+local Paths = {}
+NS.Paths = Paths
+
+local questIndex, questSrc -- [아이템 번호] = { { quest, req, ilvl } }, 만들 때 쓴 KQG_REW 표
+
+local function isSecret(v) return NS.IsSecret and NS.IsSecret(v) end
+
+-- KQG_REW[퀘스트] = { { 아이템, 아이템 레벨, 요구 레벨(0 = 퀘스트 최소 레벨), 분류, 하위 분류 }, ... }
+local function buildQuestIndex()
+  local rew = rawget(_G, "KQG_REW")
+  if type(rew) ~= "table" then return nil end
+  if questIndex and questSrc == rew then return questIndex end
+  local idx = {}
+  for qid, items in pairs(rew) do
+    if type(qid) == "number" and type(items) == "table" then
+      for _, it in ipairs(items) do
+        local id = type(it) == "table" and it[1]
+        if type(id) == "number" then
+          local list = idx[id]
+          if not list then list = {}; idx[id] = list end
+          local dup = false
+          for _, e in ipairs(list) do
+            if e.quest == qid then dup = true break end
+          end
+          if not dup then
+            list[#list + 1] = { quest = qid, ilvl = tonumber(it[2]), req = tonumber(it[3]) }
+          end
+        end
+      end
+    end
+  end
+  for _, list in pairs(idx) do
+    table.sort(list, function(a, b) return a.quest < b.quest end)
+  end
+  questIndex, questSrc = idx, rew
+  return idx
+end
+
+-- KQuestGuide 퀘스트 정보(있을 때만): 이름, 레벨, 최소 레벨, 시작 진영 글, 완료 여부
+local function questInfo(qid)
+  local K = rawget(_G, "KQG")
+  if type(K) ~= "table" or type(K.Q) ~= "table" or type(K.F) ~= "table" then return nil end
+  local r = K.Q[qid]
+  if type(r) ~= "table" then return nil end
+  local F = K.F
+  local out = {}
+  local name = F.NAME and r[F.NAME]
+  if type(name) == "string" and not isSecret(name) then out.name = name end
+  if F.LVL and type(r[F.LVL]) == "number" then out.level = r[F.LVL] end
+  if F.MIN and type(r[F.MIN]) == "number" then out.min = r[F.MIN] end
+  local s = F.START and r[F.START]
+  if type(s) == "table" and type(s[7]) == "string" and s[7] ~= "" then out.side = s[7] end
+  if type(K.IsDone) == "function" then
+    local ok, d = pcall(K.IsDone, qid)
+    if ok and type(d) == "boolean" then out.done = d end
+  end
+  return out
+end
+
+-- 아이템 번호 → 경로 목록. 퀘스트 보상 먼저(퀘스트 번호 순), 그다음 던전 보스(자료 순)
+function Paths.For(itemID)
+  itemID = tonumber(itemID)
+  local out = {}
+  if not itemID then return out end
+  local idx = buildQuestIndex()
+  for _, e in ipairs((idx and idx[itemID]) or {}) do
+    local p = { type = "quest", quest = e.quest, ilvl = e.ilvl, req = e.req }
+    local info = questInfo(e.quest)
+    if info then
+      p.name, p.level, p.min, p.side, p.done = info.name, info.level, info.min, info.side, info.done
+      if p.req == 0 then p.req = info.min end
+    end
+    out[#out + 1] = p
+  end
+  for _, s in ipairs((NS.ItemSources and NS.ItemSources[itemID]) or {}) do
+    out[#out + 1] = { type = "boss", dungeon = s.dungeon.key, boss = NS.BossDisplayName(s.boss),
+      npc = s.boss.npc, chance = s.chance, status = s.dungeon.status, levels = s.dungeon.levels }
+  end
+  return out
+end
+
+-- 채팅용 한 줄
+function Paths.Text(p)
+  if p.type == "quest" then
+    local t = ("퀘스트 보상: %s [%d]"):format(p.name or "이름 모름", p.quest)
+    if p.level then t = t .. (" %d레벨"):format(p.level) end
+    if p.side then t = t .. " (" .. p.side .. ")" end
+    if p.done == true then t = t .. " - 완료함" end
+    return t
+  elseif p.type == "boss" then
+    local t = ("던전 보스: %s - %s"):format(p.dungeon, p.boss or "?")
+    if p.chance then t = t .. (" (%.1f%%)"):format(p.chance) end
+    if p.status and p.status ~= "verified" then t = t .. " [" .. p.status .. "]" end
+    return t
+  end
+  return tostring(p.type)
+end
+
+-- 시험용: 색인을 비움
+function Paths.Reset() questIndex, questSrc = nil, nil end
