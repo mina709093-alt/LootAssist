@@ -2,6 +2,10 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("LootAssist", {
+  { ver = "0.11.0",
+    "아제로스 비서(AzerothCompanion)가 설치되어 있으면 /비서 화면에 지금 고른 주·부 특성이 한 줄 나오고, 비서 모듈 목록에 전리품 도우미가 붙습니다. 이 애드온의 기능은 그대로입니다.",
+    "비서가 없으면 지금과 똑같이 혼자 동작합니다.",
+  },
   { ver = "0.10.4",
     "아이템 툴팁에 링크 없이 아이템 번호만 있을 때 오류가 날 수 있던 문제를 고쳤습니다(이 게임 버전에 없는 함수를 부르던 부분).",
   },
