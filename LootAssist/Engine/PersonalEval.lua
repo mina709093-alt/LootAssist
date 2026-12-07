@@ -564,6 +564,7 @@ function NS.EvaluateForMe(link, opts)
   local P = evalSpec(pSpec)
   local S = sSpec and evalSpec(sSpec) or nil
   res.fitP, res.gainP, res.slotGainP = P.fit, P.gain, P.slotGain
+  res.plan = P.plan -- (0.19.0) 주 특성 기준으로 비교한 장비 (가방 강조 툴팁이 읽기만 함)
   if S then res.fitS, res.gainS, res.slotGainS = S.fit, S.gain, S.slotGain end
 
   if item.reqLevel > me.level then

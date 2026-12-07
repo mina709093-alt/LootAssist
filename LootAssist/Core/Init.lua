@@ -197,6 +197,8 @@ SlashCmdList.LOOTASSIST = function(msg)
   elseif cmd == "비교" or cmd == "compare" then
     local on = NS.ToggleRollCompare and NS.ToggleRollCompare()
     NS.Print("주사위 아이템 비교(지금 끼고 있는 아이템 같이 보기) " .. (on and "켬" or "끔"))
+  elseif cmd == "가방" or cmd == "bag" then
+    NS.Safe(NS.BagMarkCommand, rest)
   elseif cmd == "적중" or cmd == "hit" then
     -- 특성·종족 적중 보너스(%)를 직접 입력 (게임에서 읽지 못함). 이 캐릭터에만 저장
     local n = rest and tonumber((rest:gsub("%%", "")))
@@ -273,6 +275,7 @@ SlashCmdList.LOOTASSIST = function(msg)
     NS.Print("/전리품 채팅 - 주사위가 뜰 때 채팅창 판정 알림 켜기/끄기")
     NS.Print("/전리품 강조 - 주사위 창에 추천 글자와 버튼 빛 켜기/끄기")
     NS.Print("/전리품 비교 - 주사위 아이템에 마우스를 올리면 끼고 있는 아이템도 보여 주기 켜기/끄기")
+    NS.Print("/전리품 가방 [테두리, 빛, 소폭, 비교, 대폭만, 진단 중 하나] - 가방에서 바꿔 끼면 좋은 장비에 화살표 켜기/끄기")
     NS.Print("/전리품 적중 [숫자] - 특성·종족 적중 보너스(%) 입력, 숫자 없이 쓰면 지금 적중 보기")
     NS.Print("/전리품 파티 - 파티원 특성/장비 정보 출처 보기")
     NS.Print("/전리품 공유 - 마지막 주사위 판정 문장을 채팅 입력창에 넣기 (보내기는 직접)")

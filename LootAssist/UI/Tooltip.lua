@@ -79,6 +79,20 @@ local function addLines(tooltip, link)
         0.78, 0.78, 0.78, true)
     end
   end
+  -- (0.19.0) 가방에서 강조된 장비: 등급, 바꿀 장비, 달라지는 능력치 (Engine/BagUpgrade.lua)
+  local up = NS.BagUp and NS.BagUp.ForTooltip(link)
+  if up then
+    local head = ("  |cff33ff66%s %s|r"):format(up.grade == "BIG" and "▲▲" or "▲", NS.BagUp.LABEL[up.grade])
+    -- 두 칸 부위는 위의 "교체 대상" 줄이 이미 알려 줌
+    if not up.swap then
+      head = head .. (up.vsBag and " · 비교한 장비: " or " · 바꿀 장비: ") .. (#up.old > 0 and table.concat(up.old, ", ") or "빈 칸")
+    end
+    if up.secondary then head = head .. " (주 특성 기준)" end
+    tooltip:AddLine(head, 0.78, 0.78, 0.78, true)
+    if #up.stats > 0 then tooltip:AddLine("    " .. table.concat(up.stats, "  "), 0.78, 0.78, 0.78, true) end
+    local line = NS.BagUp.BiSLine(link:match("item:(%d+)"))
+    if line then tooltip:AddLine("    " .. line, 0.78, 0.78, 0.78, true) end
+  end
   -- (0.15.0) BiS 후보: 이미 계산해 둔 순위에서만 찾음(여기서 계산을 걸지 않음)
   local Rank = NS.BiSRank
   local id = link:match("item:(%d+)")

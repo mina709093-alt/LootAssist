@@ -2,7 +2,7 @@
 ## Title: 전리품 도우미 |cff66ccff(LootAssist)|r
 ## Notes: 주사위 입찰/양보/차비 판단을 돕는 애드온 (상수팩)
 ## Author: 상수
-## Version: 0.18.1
+## Version: 0.19.0
 ## X-License: GPL-2.0
 ## Category: 상수팩
 ## SavedVariables: LootAssistDB, SangsuPackDB
@@ -37,5 +37,7 @@ Core\RollWatch.lua
 Core\BiSSources.lua
 Engine\BiSRank.lua
 Core\BiSPlan.lua
+Engine\BagUpgrade.lua
+UI\BagMark.lua
 Core\API.lua
 Core\Companion.lua
