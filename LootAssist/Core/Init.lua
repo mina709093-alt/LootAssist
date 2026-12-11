@@ -32,6 +32,10 @@ function NS.Fire(name, ...)
   for _, fn in ipairs(listeners[name] or {}) do NS.Safe(fn, ...) end
 end
 
+-- (0.21.0) 아제로스 비서에서 끄면(NS.companionOff, Core/Companion.lua) 화면 표시·채팅 추천·파티 통신·테스트 기록이 쉽니다.
+--   계산(PersonalEval·BiSRank·BagUpgrade·BiSPlan)과 공개 함수 LootAssistAPI는 계속 돕니다(다른 비서가 읽음). 코어가 없으면 항상 켬.
+function NS.IsOff() return NS.companionOff == true end
+
 ---------------------------------------------------------------------------
 -- 저장 데이터
 ---------------------------------------------------------------------------

@@ -18,7 +18,7 @@ local STRONG = { BID_STRONG = true, YIELD = true } -- 확실한 추천은 빛이
 local deco = setmetatable({}, { __mode = "k" }) -- [주사위 창] = 덧붙인 글자·빛 (게임 창 표에 값을 쓰지 않음)
 local hooked = setmetatable({}, { __mode = "k" })
 
-local function enabled() return NS.db and NS.db.rollHighlight ~= false end
+local function enabled() return NS.db and NS.db.rollHighlight ~= false and not NS.IsOff() end -- (0.21.0) 비서에서 끄면 쉼
 
 local function hexColor(hex)
   local r, g, b = (hex or "ffffff"):match("^(%x%x)(%x%x)(%x%x)$")
@@ -265,6 +265,7 @@ function NS.UpdateRollHighlights()
     if type(frame) == "table" and frame.IsShown then NS.Safe(decorate, frame) end
   end
 end
+NS.On("COMPANION_OFF_CHANGED", function() NS.UpdateRollHighlights() end) -- (0.21.0)
 
 -- RollWatch 가 추천을 계산하면 부른다
 function NS.SetRollAdvice(rollID, r)

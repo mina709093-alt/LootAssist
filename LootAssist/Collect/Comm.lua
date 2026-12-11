@@ -80,6 +80,7 @@ end
 
 -- 여러 이벤트가 몰려도 2초에 한 번만 보낸다
 function NS.QueueBroadcast()
+  if NS.IsOff() then return end -- (0.21.0) 비서에서 끄면 파티 통신 쉼
   if scheduled then return end
   scheduled = true
   C_Timer.After(2, function()
@@ -89,6 +90,7 @@ function NS.QueueBroadcast()
 end
 
 function NS.RequestPartyInfo()
+  if NS.IsOff() then return end -- (0.21.0)
   if not channel() or InCombatLockdown() then return end
   send("R|1")
   NS.QueueBroadcast()
@@ -162,7 +164,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     C_Timer.After(5, function() NS.Safe(NS.RequestPartyInfo) end)
   elseif event == "CHAT_MSG_ADDON" then
     local prefix, msg, _, sender = ...
-    if prefix == PREFIX and type(msg) == "string" and not NS.IsSecret(msg) then
+    if prefix == PREFIX and type(msg) == "string" and not NS.IsSecret(msg) and not NS.IsOff() then
       NS.Safe(onMessage, msg, sender)
     end
   elseif event == "PLAYER_REGEN_ENABLED" then

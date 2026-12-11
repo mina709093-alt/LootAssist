@@ -127,6 +127,7 @@ local function dbg(msg) if NS.debug then NS.Print("|cff999999[툴팁]|r " .. msg
 NS.TooltipDebug = dbg
 
 local function onItemTooltip(tooltip, data)
+  if NS.IsOff() then return end -- (0.21.0) 비서에서 끔
   if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
   local link
   if tooltip.GetItem then

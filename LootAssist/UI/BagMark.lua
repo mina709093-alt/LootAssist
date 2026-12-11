@@ -93,6 +93,7 @@ end
 local function paint(s)
   local mark = s.mark
   if not mark then return end
+  if NS.IsOff() then hideMark(mark); return end -- (0.21.0) 비서에서 끄면 가방 표시 숨김
   local r = U.Get(s.link)
   local grade = r and r.grade
   if not U.Wanted(grade) then hideMark(mark); return end
@@ -138,6 +139,7 @@ local function paintAll()
   for _, s in pairs(slots) do paint(s) end
 end
 NS.On("BAG_UP_DONE", paintAll)
+NS.On("COMPANION_OFF_CHANGED", paintAll) -- (0.21.0)
 
 -- 장비가 든 가방 칸이 하나라도 화면에 보이는지 (안 보이면 계산하지 않음)
 function U.AnyVisible()

@@ -17,7 +17,7 @@ local STRONG = { BID_STRONG = true, YIELD = true }
 local API
 local deco = setmetatable({}, { __mode = "k" }) -- [카드] = 덧붙인 글자·테두리
 
-local function enabled() return NS.db and NS.db.rollHighlight ~= false end
+local function enabled() return NS.db and NS.db.rollHighlight ~= false and not NS.IsOff() end -- (0.21.0) 비서에서 끄면 쉼
 
 local function hexColor(hex)
   local r, g, b = (hex or "ffffff"):match("^(%x%x)(%x%x)(%x%x)$")
@@ -157,3 +157,4 @@ end
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function() NS.Safe(setup) end)
+NS.On("COMPANION_OFF_CHANGED", function() NS.UpdateRollCards() end) -- (0.21.0)

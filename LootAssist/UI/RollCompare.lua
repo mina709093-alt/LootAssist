@@ -8,7 +8,7 @@ local MAX = 2
 local tips = {}
 local hooked = false
 
-local function enabled() return NS.db and NS.db.rollCompare ~= false end
+local function enabled() return NS.db and NS.db.rollCompare ~= false and not NS.IsOff() end -- (0.21.0) 비서에서 끄면 쉼
 
 -- 게임 자체 비교가 나오는 중인지 (Shift 또는 "항상 비교" 설정)
 local function gameCompares(tip)
@@ -134,3 +134,4 @@ end
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function() NS.Safe(install) end)
+NS.On("COMPANION_OFF_CHANGED", function(off) if off then hideAll() end end) -- (0.21.0) 끄면 열린 비교 툴팁도 닫음

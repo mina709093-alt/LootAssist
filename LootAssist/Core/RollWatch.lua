@@ -25,6 +25,7 @@ local function reapplyBiS()
 end
 
 local function report(rollID, tries)
+  if NS.IsOff() then return end -- (0.21.0) 비서에서 끄면 채팅 추천·강조 안 함
   local ok, link = pcall(GetLootRollItemLink, rollID)
   if not ok or not link or NS.IsSecret(link) then return end
   local r = NS.Advise(link)

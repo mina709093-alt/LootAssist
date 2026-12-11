@@ -13,7 +13,7 @@ end
 NS.Plain = plain
 
 function NS.Log(kind, data)
-  if not NS.db or NS.db.testLog == false then return end
+  if not NS.db or NS.db.testLog == false or NS.IsOff() then return end
   local log = NS.db.log
   if type(log) ~= "table" then log = {}; NS.db.log = log end
   data = data or {}
@@ -128,7 +128,7 @@ local function tick()
 end
 
 function NS.KickSync()
-  if ticker or not cursor or not collectorInParty() then return end
+  if ticker or not cursor or NS.IsOff() or not collectorInParty() then return end
   if not nextToSend() then return end
   if C_Timer.NewTicker then ticker = C_Timer.NewTicker(1.5, function() NS.Safe(tick) end) end
 end

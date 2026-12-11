@@ -1,8 +1,10 @@
 -- (0.11.0) 아제로스 비서 코어(AzerothCompanion)에 "연결"만 합니다.
 --   · 코어가 없으면 아무것도 하지 않습니다. 이 애드온은 지금처럼 혼자 동작합니다.
---   · 코어가 있으면: 모듈 "LootAssist"(옵션, 끌 수 없음 toggle = false), /비서 상태 줄(주·부 특성),
+--   · 코어가 있으면: 모듈 "LootAssist"(옵션), /비서 상태 줄(주·부 특성),
 --     서비스 "Loot"(= LootAssistAPI, 읽기 전용 공개 함수 그대로)
---   · 끄기는 아직 지원하지 않습니다(기존 애드온 끄기는 나중에 한꺼번에, 2026-12-05 사용자 결정). 코어 설정 창에 [항상]으로 보입니다.
+--   · (0.21.0) 모듈 끔 = 화면·통신만 쉼(2026-12-11 사용자 결정): 툴팁 줄·가방 표시·주사위 강조·비교 툴팁·DaylightUI 주사위 카드·
+--     주사위 채팅 추천·파티 공유·테스트 기록. 계산과 공개 함수(LootAssistAPI·서비스 Loot)는 계속(다른 비서가 읽음).
+--     NS.companionOff → NS.IsOff()(Core/Init.lua), 바뀌면 NS.Fire("COMPANION_OFF_CHANGED"). 코어가 없으면 항상 켬.
 --   · 코어가 OptionalDeps로 LootAssist를 두고 있어서 반대 방향 OptionalDeps는 넣지 않고, PLAYER_LOGIN 때 찾습니다.
 --   · 새 전역·새 저장 칸은 만들지 않습니다. 모든 코어 호출은 pcall.
 local ADDON, NS = ...
@@ -29,7 +31,7 @@ end
 
 -- /비서 상태 줄: "전리품 도우미 0.11.0: 주 특성 보호 · 부 특성 신성"
 local function statusLines()
-  local head = "전리품 도우미 " .. version()
+  local head = "전리품 도우미 " .. version() .. (NS.IsOff and NS.IsOff() and " (꺼짐: 화면·통신 쉬는 중)" or "")
   local api = NS.API
   local ok, s = pcall(function() return api and api.GetSpec() end)
   if not ok or type(s) ~= "table" then
@@ -63,6 +65,15 @@ local function watchMinimap(ac)
   if C_Timer and C_Timer.After then C_Timer.After(1, function() pcall(applyMinimap, ac) end) end
 end
 
+-- (0.21.0) 켬·끔 바꾸기: 바뀔 때만 알림(가방 표시·주사위 강조를 다시 그림)
+local function setOff(off)
+  off = off and true or nil
+  if NS.companionOff == off then return end
+  NS.companionOff = off
+  NS.Fire("COMPANION_OFF_CHANGED", off and true or false)
+end
+NS.CompanionSetOff = setOff -- 시험용
+
 local function connect()
   local ac = core()
   if not ac then return end
@@ -70,10 +81,16 @@ local function connect()
     title = "전리품 도우미",
     kind = "option",
     addon = ADDON,
-    toggle = false, -- 끄기 미지원: 설정 창에 [항상] (코어 0.1.4)
+    onEnable = function() setOff(false) end, -- (0.21.0)
+    onDisable = function() setOff(true) end,
     open = openMain, -- (0.20.0) 코어 0.2.0 비서 창 [열기]. 옛 코어는 이 칸을 무시
     slash = "/전리품",
   })
+  -- 코어는 접속 때 꺼진 모듈의 onDisable을 부르지 않으므로 여기서 직접 확인
+  if type(ac.IsEnabled) == "function" then
+    local okE, on = pcall(ac.IsEnabled, MODULE_ID)
+    if okE and on == false then setOff(true) end
+  end
   if type(ac.AddStatus) == "function" then pcall(ac.AddStatus, MODULE_ID, statusLines, 75) end
   if type(ac.Provide) == "function" and type(NS.API) == "table" then pcall(ac.Provide, "Loot", NS.API) end
   watchMinimap(ac)
