@@ -26,6 +26,9 @@
 --                                                   items = { { id, rank, score, name, quality, state, stateText,
 --                                                               paths = { { type, text, ...ItemPaths 칸 } } } } } }  (0.18.1) 경로 칸 전부 복사
 --                                    계산 전이면 ready = false, groups = {}. 계산을 걸지 않음
+--                                    (0.25.0) 제작 경로 칸: hasProf·rank(내 숙련)·need(남은 숙련)·source(배우는 곳 한 줄)·reagents
+--                                             { { id, n, name, have, short } }·cost·costText(Auctionator)·makeable·makeN, 아이템 칸 makeable
+--                                             (제작 비서 0.31.0 이상일 때만. 없으면 예전 칸만)
 --   API.BiSStart(갈래)             → (0.18.0) 순위 계산 시작(화면 단추용). "ready" | "busy" | "NEED_SPEC" | "NO_PATHS"
 --                                    결과는 메모리에만 두고 저장하지 않음. 끝나면 OnChange("bis")
 local _, NS = ...
@@ -180,20 +183,29 @@ function API.BiSList(tier)
         equipped = equippedIn(g), items = {} }
       for i = 1, math.min(top, #list) do
         local e = list[i]
-        local paths = {}
+        local paths, makeable = {}, false
         for _, path in ipairs(e.paths or {}) do
+          local c = copy(path) -- (0.18.1) 경로 칸 전부(quest·level·dungeon·boss·levels·recipe·learned·learn 등) + text
+          -- (0.25.0) 제작 경로 자세히(제작 비서 0.31.0): source·need·reagents·cost·costText·makeable·makeN
+          local b = NS.Paths and NS.Paths.CraftBrief and NS.Paths.CraftBrief(path)
+          if b then
+            c.source, c.need, c.reagents, c.cost, c.costText = b.source, b.need, b.reagents, b.cost, b.costText
+            c.makeable, c.makeN, c.learned, c.hasProf, c.rank = b.makeable == true, b.makeN, b.learned == true, b.has, b.rank
+            if c.learn == nil then c.learn = b.learnAt end
+            if c.makeable then makeable = true end
+          end
           local text
           if NS.Paths and NS.Paths.Text then
-            local okT, s = pcall(NS.Paths.Text, path)
+            local okT, s = pcall(NS.Paths.Text, c)
             if okT and type(s) == "string" then text = s end
           end
-          local c = copy(path) -- (0.18.1) 경로 칸 전부(quest·level·dungeon·boss·levels·recipe·learned·learn 등) + text
           c.text = text
           paths[#paths + 1] = c
         end
         local s = state[e.id] or "need"
         row.items[#row.items + 1] = { id = e.id, rank = e.rank or i, score = e.score, name = e.name, quality = e.quality,
-          state = s, stateText = P and P.STATE_TEXT and P.STATE_TEXT[s] or s, paths = paths }
+          state = s, stateText = P and P.STATE_TEXT and P.STATE_TEXT[s] or s, paths = paths,
+          makeable = makeable or nil } -- (0.25.0) 배운 레시피 + 재료가 있어 지금 만들 수 있음
       end
       out.groups[#out.groups + 1] = row
     end

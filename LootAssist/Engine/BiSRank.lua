@@ -94,7 +94,7 @@ local function hasBit(mask, b)
 end
 
 -- 이 아이템을 얻는 경로 중 지금 쓸 수 있는 것
-local function openPaths(id, j)
+local function openPaths(id, j, it)
   local out = {}
   local ok, list = pcall(NS.Paths.For, id)
   if not ok or type(list) ~= "table" then return out end
@@ -112,6 +112,8 @@ local function openPaths(id, j)
       if j.tier == "pre" and type(p.levels) == "table" and p.levels[1] then use = p.levels[1] <= j.cap end
     elseif p.type == "craft" then
       use = true -- (0.17.0) 제작품은 직접 못 만들어도 사거나 부탁할 수 있음(레벨은 아이템 요구 레벨로 거름)
+      -- (0.25.0) 획득 시 귀속(bindType 1) 제작품은 내가 그 전문기술을 가져야만 얻음. 모르면(hasProf nil) 그대로 둠
+      if it and it.bindType == 1 and p.hasProf == false then use = false end
     end
     if use then out[#out + 1] = p end
   end
@@ -131,7 +133,7 @@ local function consider(j, id, it)
   local raidItem = (it.itemLevel or 0) > Rank.RAID_ILVL
   local wantRaid = (j.tier == "raid")
   local paths = {}
-  for _, p in ipairs(openPaths(id, j)) do
+  for _, p in ipairs(openPaths(id, j, it)) do
     if (raidItem or p.raid == true) == wantRaid then paths[#paths + 1] = p end
   end
   if #paths == 0 then return end

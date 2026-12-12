@@ -2,6 +2,10 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("LootAssist", {
+  { ver = "0.25.0",
+    "BiS 목표에서 획득 시 귀속 제작품은 내가 그 전문기술을 가졌을 때만 후보로 둡니다. 전문기술이 없어 얻을 수 없는 아이템이 1위로 뜨던 것을 막았습니다(제작 비서 0.31.0 이상).",
+    "제작품 얻는 곳에 내 숙련(예: 내 20, 15 남음), 도안 배우는 곳, 바로 제작 가능 여부를 함께 보여 줍니다.",
+  },
   { ver = "0.24.1",
     "상수팩 업데이트 내역 창을 다른 창과 같은 어두운 카드 모양으로 바꿨습니다. /상수팩의 주소 복사 창은 없애고 주소를 채팅에 보여 줍니다.",
   },
