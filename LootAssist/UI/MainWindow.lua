@@ -35,6 +35,9 @@ local function setSecondary(key)
   NS.Fire("SPEC_CHANGED")
 end
 
+-- (0.23.0) 통합 메인 창 페이지(UI/MainPage.lua)도 같은 함수로 특성을 바꿈
+NS.SetPrimarySpec, NS.SetSecondarySpec = setPrimary, setSecondary
+
 local function buildSpecRow(parent, anchorTo, onPick)
   local row = { buttons = {} }
   for i = 1, 4 do

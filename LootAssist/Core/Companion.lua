@@ -7,6 +7,7 @@
 --     NS.companionOff → NS.IsOff()(Core/Init.lua), 바뀌면 NS.Fire("COMPANION_OFF_CHANGED"). 코어가 없으면 항상 켬.
 --   · 코어가 OptionalDeps로 LootAssist를 두고 있어서 반대 방향 OptionalDeps는 넣지 않고, PLAYER_LOGIN 때 찾습니다.
 --   · 새 전역·새 저장 칸은 만들지 않습니다. 모든 코어 호출은 pcall.
+--   · (0.22.0) 코어 0.4.1+면 메인 창 아이템 › 장비 목표 페이지. (0.23.0) B안으로 새로 그린 페이지(UI/MainPage.lua).
 local ADDON, NS = ...
 
 local MODULE_ID = "LootAssist"
@@ -94,6 +95,10 @@ local function connect()
   if type(ac.AddStatus) == "function" then pcall(ac.AddStatus, MODULE_ID, statusLines, 75) end
   if type(ac.Provide) == "function" and type(NS.API) == "table" then pcall(ac.Provide, "Loot", NS.API) end
   watchMinimap(ac)
+  -- (0.23.0) 통합 메인 창(코어 0.4.1+): 아이템 › 장비 목표 페이지를 B안으로 새로 그려 등록(UI/MainPage.lua).
+  --   0.22.x는 이 창을 그대로 옮겨 붙였는데 큰 화면 가운데에 작게 떠 어색했음(사용자 2026-12-11). /전리품·미니맵 단추는 그 페이지를 엶.
+  --   코어가 없거나 예전 창 스위치가 켜져 있으면 예전 창.
+  if NS.MainPage and NS.MainPage.Register then pcall(NS.MainPage.Register) end
 end
 
 local ev = CreateFrame("Frame")
